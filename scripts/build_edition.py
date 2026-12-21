@@ -31,113 +31,197 @@ OUT_DIR = ROOT / "public" / "data"
 EDITIONS_DIR = OUT_DIR / "editions"
 
 EAT = timezone(timedelta(hours=3))
-KEEP_DAYS = 6  # Today + up to 5 previous days back
-MAX_WIRE_PER_DESK = 26
+KEEP_DAYS = 6  # Today + up to 5 previous days
+MAX_WIRE_PER_DESK = 28
+MAX_PREFETCH_CANDIDATES = 96
+GEMINI_PACING_SECONDS = 13.5  # Safe for 5 RPM free tier across Flash/Helium
 
-PRIMARY_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
-FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
-
-MODEL_POOL: list[str] = []
+DEFAULT_GEMINI_MODELS = [
+    os.environ.get("GEMINI_MODEL", "gemini-helium"),
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite"),
+    "gemini-3.1-flash-lite",
+]
+GEMINI_POOL: list[str] = []
 for _m in [
-    PRIMARY_MODEL,
-    FALLBACK_MODEL,
+    *DEFAULT_GEMINI_MODELS,
     *os.environ.get("GEMINI_EXTRA_FALLBACKS", "").split(","),
 ]:
     _m = _m.strip()
-    if _m and _m not in MODEL_POOL:
-        MODEL_POOL.append(_m)
+    if _m and _m not in GEMINI_POOL:
+        GEMINI_POOL.append(_m)
+
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
+GROQ_MODELS = [
+    m.strip()
+    for m in os.environ.get(
+        "GROQ_MODELS",
+        "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b",
+    ).split(",")
+    if m.strip()
+]
+GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 
 REPO_URL = "https://github.com/ozablon61-cpu/nyalenda-edition"
 BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
-WIKIMEDIA_UA = f"NyalendaEdition/3.1 ({REPO_URL}; personal-noncommercial-reader)"
+WIKIMEDIA_UA = f"NyalendaEdition/4.0 ({REPO_URL}; personal-noncommercial-reader)"
 
-DESKS = [
-    ("kenya", "Kisumu & Kenya", "Kisumu/Nyanza, national politics, economy, SHA & opportunities"),
-    ("africa_world", "Africa & World", "East Africa, continental analysis & global affairs"),
-    ("medicine", "Medicine", "Clinical studies, therapeutics, paeds & Kenyan bedside caveats"),
-    ("science_earth", "Science & Earth", "Breakthroughs, space, geography, ecology & wildlife"),
-    ("tech_craft", "Tech & Craft", "African tech, AI, web dev, video & graphic production"),
+DESKS: list[tuple[str, str, str]] = [
+    ("kisumu", "Kisumu & Nyanza", "Nyalenda, Kisumu City, JOOTRH, Maseno, Lake Victoria & Nyanza counties"),
+    ("counties", "47 Counties", "Devolution, county budgets, drought, roads & local news across Kenya"),
+    ("politics", "Kenya Politics", "Parliament, Executive, Judiciary, opposition & 2027 power plays"),
+    ("business", "Business & Economy", "NSE, CBK, Treasury, M-Pesa, agriculture, markets & opportunities"),
+    ("africa", "Africa & East Africa", "EAC neighbours, continental politics, security & analysis"),
+    ("world", "World", "Americas, Europe, Asia, Middle East, diplomacy & climate"),
+    ("medicine", "Medicine", "Clinical studies, paeds, therapeutics, MoH/SHA & Kenyan bedside caveats"),
+    ("sports_ke", "KE & Africa Sports", "FKF Premier League, Harambee Stars, rugby, athletics, WRC & BAL"),
+    ("sports_global", "Global Sports", "Football, Formula 1, NBA, tennis, athletics, cricket & rugby"),
+    ("tech_craft", "Tech & Craft", "African tech, AI, web dev, smartphones, video & graphic production"),
+    ("science_earth", "Science & Earth", "Space, physics, biology, geography, ecology & wildlife"),
+    ("history", "History & Heritage", "Kenyan, African & world history, archaeology & heritage"),
     ("film_tv", "Film & TV", "Global & African cinema, Dune watch, directing & series"),
     ("music", "Music", "Kenya, East Africa, Afrobeats, hip-hop, R&B & global charts"),
-    ("style_photo", "Style & Photo", "Fashion, menswear, streetwear, photography & visual arts"),
-    ("books_ideas", "Books & Ideas", "Literature, essays, comics, manga, sociology & culture"),
+    ("style_photo", "Style & Photo", "Fashion, menswear, streetwear, cameras, photojournalism & art"),
+    ("books_ideas", "Books & Ideas", "Literature, essays, comics, manga, sociology & society"),
 ]
 
-DESK_QUOTAS = {
-    "kenya": 3,
-    "africa_world": 3,
+DESK_QUOTAS: dict[str, int] = {
+    "kisumu": 3,
+    "counties": 3,
+    "politics": 3,
+    "business": 3,
+    "africa": 3,
+    "world": 3,
     "medicine": 3,
+    "sports_ke": 3,
+    "sports_global": 4,
+    "tech_craft": 3,
     "science_earth": 2,
-    "tech_craft": 2,
+    "history": 2,
     "film_tv": 2,
     "music": 2,
     "style_photo": 2,
     "books_ideas": 2,
 }
 
+DESK_VOICES: dict[str, str] = {
+    "kisumu": "Local lakeside correspondent writing for readers in Nyalenda, Kisumu City, and Nyanza — grounded, concrete on wards/towns/institutions, zero boosterism.",
+    "counties": "Devolution desk editor covering Kenya's 47 counties — focus on money, service delivery, infrastructure, county assemblies, and lived consequences outside Nairobi.",
+    "politics": "Sharp Kenyan Sunday broadsheet political desk — lead with stakes, alliances, pressure points, who gains or sweats, and constitutional/institutional facts without taking partisan sides.",
+    "business": "East African business & economy editor — concrete shillings/dollars/percentages strictly from the Facts, what it hits in households, SMEs, markets, or careers.",
+    "africa": "Continental Africa & EAC desk — connect regional politics, borders, trade corridors, and security without Western clichés or flattening Africa into one country.",
+    "world": "Foreign affairs desk — explain why a move in Washington, Brussels, Beijing, Gaza, or Kyiv actually matters globally and to East Africa where verified.",
+    "medicine": "Clinical editor writing for a 4th-year MBChB student rotating at JOOTRH — lead with mechanism, study design, effect sizes strictly from Facts, and end with a blunt Ward-Side Verdict.",
+    "sports_ke": "Kenyan & African sports desk — crisp match narratives, table/form context, tactics, federation politics, and athlete momentum.",
+    "sports_global": "Global sports desk spanning Football, F1, NBA, athletics, rugby, tennis & cricket — vivid, sharp on tactics, championships, injuries, and rivalries.",
+    "tech_craft": "Tech, engineering & creative craft editor — cut through hype, explain what changed practically for builders, phones, video editors, or designers.",
+    "science_earth": "Science & natural history writer — explain how the finding works in plain, vivid prose without dumbing down the method or wildlife/ecological stakes.",
+    "history": "Longform history essayist — situate discoveries, archives, and anniversaries with crisp chronology, human texture, and why the past echoes today.",
+    "film_tv": "Film & television critic — sharp craft observations on directing, cinematography, writing, box office, or franchise momentum rather than PR blurbs.",
+    "music": "Music journalist — concrete sound, cultural context, industry moves, charts, and honest framing across Kenyan, African, hip-hop, R&B, and global scenes.",
+    "style_photo": "Fashion, photography & visual culture writer — examine silhouette, craft, optics, exhibition themes, and aesthetic shifts concretely.",
+    "books_ideas": "Books, comics & ideas columnist — crisp engagement with argument, literary stakes, graphic storytelling, or sociological tension.",
+}
+
+CLUSTER_GROUPS = {
+    "kisumu": "ke",
+    "counties": "ke",
+    "politics": "ke",
+    "business": "biz",
+    "africa": "intl",
+    "world": "intl",
+    "medicine": "med",
+    "sports_ke": "sport",
+    "sports_global": "sport",
+    "tech_craft": "tech",
+    "science_earth": "sci",
+    "history": "hist",
+    "film_tv": "cult",
+    "music": "cult",
+    "style_photo": "cult",
+    "books_ideas": "cult",
+}
+
+STOPWORDS = {
+    "the", "and", "for", "with", "from", "that", "this", "over", "into", "after",
+    "amid", "says", "said", "will", "are", "was", "were", "has", "have", "had",
+    "been", "their", "about", "more", "than", "new", "out", "now", "all", "its",
+    "how", "why", "what", "who", "when", "where", "here", "back", "live", "news",
+    "report", "reports", "says", "update", "updates", "today", "week", "year",
+    "years", "could", "would", "should", "against", "between", "under", "first",
+    "last", "just", "two", "three", "four", "five", "kenya", "kenyan", "africa",
+    "african", "video", "photos", "watch", "review", "read",
+}
+
+EDITORIAL_BANS = (
+    "NEVER use AI clichés: 'amid growing', 'remains to be seen', 'underscores', "
+    "'sparked debate', 'delve', 'pivotal', 'landscape', 'testament', 'navigating', "
+    "'crucial', 'notably', 'in a move that', 'marks a significant', 'only time will tell', "
+    "'rapidly evolving', 'tapestry', 'beacon', 'shines a light'. "
+    "NEVER invent quotes, speaker names, statistics, dates, or prices absent from Facts. "
+    "Do NOT copy source sentences verbatim."
+)
+
 
 # --- Flat Pydantic Schemas ---
-class CuratorPlan(BaseModel):
-    lead_id: int
-    kenya_ids: list[int]
-    africa_world_ids: list[int]
-    medicine_ids: list[int]
-    science_earth_ids: list[int]
-    tech_craft_ids: list[int]
-    film_tv_ids: list[int]
-    music_ids: list[int]
-    style_photo_ids: list[int]
-    books_ideas_ids: list[int]
-    banter_id: int
-    comic_id: int
+class StorySection(BaseModel):
+    crosshead: str
+    paragraphs: list[str]
 
 
-class FullStory(BaseModel):
-    article_id: int
+class BroadsheetStory(BaseModel):
+    slot: int
     tag: str
     headline: str
     subhead: str
-    paragraphs: list[str]
-    pull_quote: str
+    sections: list[StorySection]
+    pull_line: str
+    players_and_stakes: list[str]
+    by_the_numbers: list[str]
+    what_to_watch: str
     wikimedia_query: str
 
 
-class LeadStory(BaseModel):
-    article_id: int
+class MedicineBroadsheetStory(BaseModel):
+    slot: int
     tag: str
     headline: str
     subhead: str
-    paragraphs: list[str]
-    pull_quote: str
-    why_it_matters: str
+    sections: list[StorySection]
+    pull_line: str
     key_facts: list[str]
-    wikimedia_query: str
-
-
-class MedicineStory(BaseModel):
-    article_id: int
-    tag: str
-    headline: str
-    subhead: str
-    paragraphs: list[str]
-    key_facts: list[str]
+    by_the_numbers: list[str]
     caveat_cost_kenya: str
     caveat_safety: str
+    ward_verdict: str
+    what_to_watch: str
     wikimedia_query: str
+
+
+class DeskDraft(BaseModel):
+    stories: list[BroadsheetStory]
+
+
+class MedicineDeskDraft(BaseModel):
+    stories: list[MedicineBroadsheetStory]
+
+
+class LeadDraft(BaseModel):
+    front_headline: str
+    editors_note: str
+    lead: BroadsheetStory
+    why_it_matters: str
+    key_facts: list[str]
 
 
 class KiswahiliCorner(BaseModel):
     title: str
     paragraphs: list[str]
     dholuo_note: str
-
-
-class MemeBrief(BaseModel):
-    title: str
-    explainer: str
 
 
 class QuizItem(BaseModel):
@@ -147,34 +231,17 @@ class QuizItem(BaseModel):
     explanation: str
 
 
-class NewsIdeasDraft(BaseModel):
-    front_headline: str
-    editors_note: str
-    lead: LeadStory
-    kenya: list[FullStory]
-    africa_world: list[FullStory]
-    books_ideas: list[FullStory]
-    kiswahili_corner: KiswahiliCorner
-
-
-class MedScienceDraft(BaseModel):
-    medicine: list[MedicineStory]
-    science_earth: list[FullStory]
+class WrapDraft(BaseModel):
     rapid_briefs: list[str]
-
-
-class CultureTechDraft(BaseModel):
-    tech_craft: list[FullStory]
-    film_tv: list[FullStory]
-    music: list[FullStory]
-    style_photo: list[FullStory]
-    meme_brief: MemeBrief
+    kiswahili_corner: KiswahiliCorner
+    meme_title: str
+    meme_explainer: str
     quiz: list[QuizItem]
     audio_script: str
 
 
-# --- Text & Feed Helpers ---
-def clean_text(raw: str, max_len: int = 440) -> str:
+# --- Text & Normalization Helpers ---
+def clean_text(raw: str, max_len: int = 460) -> str:
     if not raw:
         return ""
     soup = BeautifulSoup(html.unescape(raw), "html.parser")
@@ -185,10 +252,25 @@ def clean_text(raw: str, max_len: int = 440) -> str:
 
 
 def norm_key(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "", text.lower())[:68]
+    return re.sub(r"[^a-z0-9]+", "", text.lower())[:72]
 
 
-def word_count(paragraphs: list[str]) -> int:
+def title_tokens(text: str) -> set[str]:
+    words = re.findall(r"[a-zA-Z0-9]{3,}", text.lower())
+    return {w for w in words if w not in STOPWORDS}
+
+
+def flatten_sections(sections: list[StorySection]) -> list[str]:
+    out: list[str] = []
+    for sec in sections:
+        for p in sec.paragraphs:
+            s = p.strip()
+            if s:
+                out.append(s)
+    return out
+
+
+def count_words(paragraphs: list[str]) -> int:
     return len(" ".join(paragraphs).split())
 
 
@@ -234,13 +316,14 @@ def extract_rss_image(entry: Any) -> str:
     return ""
 
 
+# --- Feed Fetching (Direct parallel + Google News paced sequential) ---
 def fetch_one_feed(
     section: str, spec: dict[str, Any], now_utc: datetime, now_eat: datetime
 ) -> tuple[str, str, list[dict[str, Any]], str]:
     name = spec["name"]
     url = spec["url"]
     feed_type = spec.get("type", "rss")
-    max_items = spec.get("max_items", 6)
+    max_items = spec.get("max_items", 7)
     max_age = spec.get("max_age_hours", 120)
     rows: list[dict[str, Any]] = []
 
@@ -249,11 +332,11 @@ def fetch_one_feed(
     for attempt in range(2):
         try:
             with httpx.Client(
-                timeout=12.0, follow_redirects=True, headers={"User-Agent": BROWSER_UA}
+                timeout=13.0, follow_redirects=True, headers={"User-Agent": BROWSER_UA}
             ) as client:
                 r = client.get(url)
                 if r.status_code == 429 and attempt == 0:
-                    time.sleep(5.0)
+                    time.sleep(8.0)
                     continue
                 r.raise_for_status()
                 resp = r
@@ -261,7 +344,7 @@ def fetch_one_feed(
         except Exception as exc:
             last_err = str(exc)
             if attempt == 0 and "429" in last_err:
-                time.sleep(5.0)
+                time.sleep(8.0)
                 continue
             break
 
@@ -273,7 +356,7 @@ def fetch_one_feed(
         if len(rows) >= max_items:
             break
         link = (getattr(entry, "link", "") or "").strip()
-        title = clean_text(getattr(entry, "title", ""), 200)
+        title = clean_text(getattr(entry, "title", ""), 210)
         if not link or not title:
             continue
 
@@ -296,9 +379,9 @@ def fetch_one_feed(
             continue
 
         summary_raw = getattr(entry, "summary", "") or getattr(entry, "description", "")
-        snippet = clean_text(summary_raw, 360)
+        snippet = clean_text(summary_raw, 400)
         if feed_type == "google_news":
-            if norm_key(snippet)[:35] == norm_key(title)[:35] or len(snippet) < 40:
+            if norm_key(snippet)[:35] == norm_key(title)[:35] or len(snippet) < 42:
                 snippet = ""
 
         img_url = extract_rss_image(entry)
@@ -337,7 +420,7 @@ def fetch_all_feeds(config: dict[str, Any], now_eat: datetime) -> list[dict[str,
 
     raw_rows: list[dict[str, Any]] = []
     print(f"[RSS] Fetching {len(rss_jobs)} direct feeds in parallel...")
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         futs = [pool.submit(fetch_one_feed, sec, spec, now_utc, now_eat) for sec, spec in rss_jobs]
         for fut in as_completed(futs):
             sec, name, rows, err = fut.result()
@@ -347,10 +430,10 @@ def fetch_all_feeds(config: dict[str, Any], now_eat: datetime) -> list[dict[str,
                 print(f"[OK]   {sec:14s} | {name:28s} | +{len(rows)}")
                 raw_rows.extend(rows)
 
-    print(f"[GNEWS] Fetching {len(gnews_jobs)} Google News feeds sequentially (1.2s pacing)...")
+    print(f"[GNEWS] Fetching {len(gnews_jobs)} Google News feeds sequentially (1.5s pacing)...")
     for idx, (sec, spec) in enumerate(gnews_jobs):
         if idx > 0:
-            time.sleep(1.2)
+            time.sleep(1.5)
         sec_out, name, rows, err = fetch_one_feed(sec, spec, now_utc, now_eat)
         if err:
             print(f"[SKIP] {sec_out:14s} | {name:28s} | {err}")
@@ -369,52 +452,79 @@ def fetch_all_feeds(config: dict[str, Any], now_eat: datetime) -> list[dict[str,
         seen_urls.add(r["url"])
         seen_titles.add(tkey)
         r["id"] = len(candidates)
+        r["tokens"] = title_tokens(r["title"])
         candidates.append(r)
 
     print(f"[RSS] Total unique fresh stories captured: {len(candidates)}")
     return candidates
 
 
-# --- Resilient Gemini Caller ---
-def gemini_json(client: genai.Client, prompt: str, schema: Any, label: str) -> Any:
-    last_err: Exception | None = None
-    waits = [10, 18, 30, 45, 65, 0]
-    for idx, wait_s in enumerate(waits):
-        model_id = MODEL_POOL[idx % len(MODEL_POOL)]
-        try:
-            print(f"[AI] {label} -> {model_id} (attempt {idx + 1}/{len(waits)})")
-            resp = client.models.generate_content(
-                model=model_id,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=schema,
-                ),
+# --- Multi-Source Event Clustering ---
+def build_clusters(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    clusters: list[dict[str, Any]] = []
+    desk_only = [c for c in candidates if c["section_hint"] not in {"fun", "kiswahili"}]
+
+    for cand in desk_only:
+        c_group = CLUSTER_GROUPS.get(cand["section_hint"], cand["section_hint"])
+        toks = cand["tokens"]
+        matched_cluster = None
+        best_score = 0.0
+
+        if len(toks) >= 3:
+            for cl in clusters:
+                if cl["group"] != c_group:
+                    continue
+                inter = len(toks & cl["tokens"])
+                if inter < 3:
+                    continue
+                union = len(toks | cl["tokens"])
+                jaccard = inter / max(1, union)
+                overlap = inter / max(1, min(len(toks), len(cl["tokens"])))
+                if jaccard >= 0.40 or (inter >= 4 and overlap >= 0.62):
+                    score = jaccard + overlap
+                    if score > best_score:
+                        best_score = score
+                        matched_cluster = cl
+
+        if matched_cluster is not None:
+            matched_cluster["items"].append(cand)
+            matched_cluster["tokens"] |= toks
+        else:
+            clusters.append(
+                {
+                    "group": c_group,
+                    "primary": cand,
+                    "items": [cand],
+                    "tokens": set(toks),
+                }
             )
-            parsed = schema.model_validate_json(resp.text)
-            if MODEL_POOL[0] != model_id:
-                MODEL_POOL.remove(model_id)
-                MODEL_POOL.insert(0, model_id)
-            return parsed
-        except Exception as exc:
-            last_err = exc
-            msg = str(exc)
-            print(f"[AI WARN] {label} ({model_id}): {msg}")
-            if any(tok in msg for tok in ("401", "403", "API_KEY_INVALID", "PERMISSION_DENIED")):
-                raise
-            if wait_s > 0:
-                pause = wait_s + random.uniform(0.0, 4.0)
-                print(f"[AI WAIT] Sleeping {pause:.1f}s before retry...")
-                time.sleep(pause)
-    raise RuntimeError(f"Gemini failed for {label}: {last_err}")
+
+    multi = 0
+    for cl in clusters:
+        # Prefer direct RSS or richest snippet as primary representative
+        cl["items"].sort(
+            key=lambda x: (
+                1 if x["feed_type"] == "rss" else 0,
+                len(x["summary"]),
+                1 if x["image_url"] else 0,
+                x["ts"],
+            ),
+            reverse=True,
+        )
+        cl["primary"] = cl["items"][0]
+        if len(cl["items"]) > 1:
+            multi += 1
+
+    print(f"[CLUSTER] Built {len(clusters)} event clusters ({multi} backed by 2+ outlets).")
+    return clusters
 
 
-# --- Selective In-Memory Article Enrichment ---
+# --- Pre-Fetch Full Text Before Choosing Anchors ---
 def decode_google_url(url: str) -> str:
     if "news.google.com" not in url or gnewsdecoder is None:
         return url
     try:
-        res = gnewsdecoder(url, interval=0.2)
+        res = gnewsdecoder(url, interval=0.15)
         if res.get("success") and res.get("decoded_url"):
             return res["decoded_url"]
     except Exception:
@@ -443,7 +553,7 @@ def enrich_one(cand: dict[str, Any]) -> dict[str, Any]:
     if real_url.startswith("http") and "news.google.com" not in real_url:
         try:
             with httpx.Client(
-                timeout=9.0, follow_redirects=True, headers={"User-Agent": BROWSER_UA}
+                timeout=8.0, follow_redirects=True, headers={"User-Agent": BROWSER_UA}
             ) as client:
                 resp = client.get(real_url)
                 ctype = resp.headers.get("content-type", "").lower()
@@ -457,8 +567,8 @@ def enrich_one(cand: dict[str, Any]) -> dict[str, Any]:
                         include_tables=False,
                         deduplicate=True,
                     )
-                    if extracted and len(extracted.strip()) >= 250:
-                        full_text = re.sub(r"\n{3,}", "\n\n", extracted.strip())[:3800]
+                    if extracted and len(extracted.strip()) >= 320:
+                        full_text = re.sub(r"\n{3,}", "\n\n", extracted.strip())[:4500]
                     if not img_url:
                         og = extract_og_image(html_text, str(resp.url))
                         if og:
@@ -472,36 +582,278 @@ def enrich_one(cand: dict[str, Any]) -> dict[str, Any]:
         "real_url": real_url,
         "full_text": full_text,
         "has_full_text": bool(full_text),
+        "text_len": len(full_text),
         "image_url": img_url,
         "image_credit": img_credit,
     }
 
 
-def enrich_candidates(
-    selected_ids: set[int], by_id: dict[int, dict[str, Any]]
-) -> dict[int, dict[str, Any]]:
+def pre_score_cluster(cl: dict[str, Any], now_ts: int) -> float:
+    p = cl["primary"]
+    sources = {x["source_name"] for x in cl["items"]}
+    age_h = max(0.0, (now_ts - p["ts"]) / 3600.0) if p["ts"] else 48.0
+    freshness = max(0.0, 18.0 - (age_h * 0.18))
+    return (
+        min(len(sources), 4) * 28.0
+        + (16.0 if p["feed_type"] == "rss" else 0.0)
+        + (10.0 if len(p["summary"]) >= 120 else 0.0)
+        + (6.0 if p["image_url"] else 0.0)
+        + freshness
+    )
+
+
+def prefetch_pool(clusters: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    by_desk: dict[str, list[dict[str, Any]]] = {}
+    for cl in clusters:
+        sec = cl["primary"]["section_hint"]
+        by_desk.setdefault(sec, []).append(cl)
+
+    targets: dict[int, dict[str, Any]] = {}
+    for key, _, _ in DESKS:
+        desk_cls = sorted(
+            by_desk.get(key, []),
+            key=lambda c: pre_score_cluster(c, now_ts),
+            reverse=True,
+        )
+        per_desk_cap = max(5, DESK_QUOTAS[key] * 2)
+        for cl in desk_cls[:per_desk_cap]:
+            # Primary item + up to 1 secondary outlet for multi-source clusters
+            for item in cl["items"][:2]:
+                if len(targets) >= MAX_PREFETCH_CANDIDATES:
+                    break
+                targets[item["id"]] = item
+
+    print(f"[FETCH] Pre-fetching full text in memory for {len(targets)} candidate URLs...")
     enriched: dict[int, dict[str, Any]] = {}
-    targets = [by_id[i] for i in selected_ids if i in by_id]
-    print(f"[FETCH] Reading full text in memory for {len(targets)} flagship stories...")
-    with ThreadPoolExecutor(max_workers=5) as pool:
-        futs = {pool.submit(enrich_one, c): c["id"] for c in targets}
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futs = {pool.submit(enrich_one, c): cid for cid, c in targets.items()}
         for fut in as_completed(futs):
             cid = futs[fut]
             try:
                 enriched[cid] = fut.result()
             except Exception:
-                cand = by_id[cid]
+                c = targets[cid]
                 enriched[cid] = {
                     "id": cid,
-                    "real_url": cand["url"],
+                    "real_url": c["url"],
                     "full_text": "",
                     "has_full_text": False,
-                    "image_url": cand["image_url"],
-                    "image_credit": cand["image_credit"],
+                    "text_len": 0,
+                    "image_url": c["image_url"],
+                    "image_credit": c["image_credit"],
                 }
+
     hits = sum(1 for v in enriched.values() if v["has_full_text"])
-    print(f"[FETCH] Full text extracted for {hits}/{len(targets)} articles (RSS snippet fallback on rest).")
+    print(f"[FETCH] Full article text extracted for {hits}/{len(targets)} candidate URLs.")
     return enriched
+
+
+def final_score_cluster(cl: dict[str, Any], enriched: dict[int, dict[str, Any]], now_ts: int) -> float:
+    base = pre_score_cluster(cl, now_ts)
+    best_text = max((enriched.get(x["id"], {}).get("text_len", 0) for x in cl["items"]), default=0)
+    has_img = any(
+        (enriched.get(x["id"], {}).get("image_url") or x["image_url"]) for x in cl["items"]
+    )
+    text_bonus = 48.0 if best_text >= 900 else (34.0 if best_text >= 320 else 0.0)
+    return base + text_bonus + (8.0 if has_img else 0.0)
+
+
+def cluster_is_rich(cl: dict[str, Any], enriched: dict[int, dict[str, Any]]) -> bool:
+    sources = {x["source_name"] for x in cl["items"]}
+    best_text = max((enriched.get(x["id"], {}).get("text_len", 0) for x in cl["items"]), default=0)
+    return best_text >= 320 or len(sources) >= 2
+
+
+def select_edition_clusters(
+    clusters: list[dict[str, Any]], enriched: dict[int, dict[str, Any]]
+) -> tuple[dict[str, Any] | None, dict[str, list[dict[str, Any]]]]:
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    scored = sorted(
+        clusters,
+        key=lambda cl: final_score_cluster(cl, enriched, now_ts),
+        reverse=True,
+    )
+
+    # Pick strongest overall Cover Lead from high-stakes desks
+    lead_desks = {"politics", "kisumu", "business", "world", "africa", "medicine"}
+    lead_cl = next(
+        (cl for cl in scored if cl["primary"]["section_hint"] in lead_desks and cluster_is_rich(cl, enriched)),
+        None,
+    )
+    if not lead_cl:
+        lead_cl = next((cl for cl in scored if cl["primary"]["section_hint"] in lead_desks), scored[0] if scored else None)
+
+    used_ids: set[int] = set()
+    if lead_cl:
+        for x in lead_cl["items"]:
+            used_ids.add(x["id"])
+
+    selected: dict[str, list[dict[str, Any]]] = {}
+    for key, _, _ in DESKS:
+        quota = DESK_QUOTAS[key]
+        pool_cls = [
+            cl
+            for cl in scored
+            if cl["primary"]["section_hint"] == key
+            and all(x["id"] not in used_ids for x in cl["items"])
+        ]
+        chosen: list[dict[str, Any]] = []
+        used_beats: set[str] = set()
+
+        # Pass A: Beat diversity (ensures Football + F1 + NBA + Other in sports_global, etc.)
+        if key == "sports_global":
+            sport_buckets = [
+                ("football", ("football",)),
+                ("f1", ("formula 1", "f1")),
+                ("nba", ("nba",)),
+                ("other", ("athletics", "rugby", "tennis", "cricket", "sport all")),
+            ]
+            for _, kws in sport_buckets:
+                match = next(
+                    (
+                        cl
+                        for cl in pool_cls
+                        if cl not in chosen
+                        and any(k in cl["primary"]["beat_hint"].lower() for k in kws)
+                    ),
+                    None,
+                )
+                if match and len(chosen) < quota:
+                    chosen.append(match)
+                    used_beats.add(match["primary"]["beat_hint"])
+        else:
+            for cl in pool_cls:
+                if len(chosen) >= quota:
+                    break
+                beat = cl["primary"]["beat_hint"]
+                if beat not in used_beats:
+                    chosen.append(cl)
+                    used_beats.add(beat)
+
+        # Pass B: Fill remaining slots by highest score
+        for cl in pool_cls:
+            if len(chosen) >= quota:
+                break
+            if cl not in chosen:
+                chosen.append(cl)
+
+        for cl in chosen:
+            for x in cl["items"]:
+                used_ids.add(x["id"])
+        selected[key] = chosen
+
+    return lead_cl, selected
+
+
+# --- Dual-Provider Resilient Writer (Gemini Pool -> Groq Free Fallback) ---
+def _strip_json_fences(text: str) -> str:
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.I)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    return cleaned.strip()
+
+
+def _call_groq_json(prompt_for_groq: str, schema: Any, label: str) -> Any:
+    if not GROQ_API_KEY or not GROQ_MODELS:
+        raise RuntimeError("GROQ_API_KEY not configured")
+
+    schema_hint = json.dumps(schema.model_json_schema(), ensure_ascii=False)
+    clipped_prompt = prompt_for_groq[:15500]  # Keep comfortably inside free-tier 8K TPM
+    sys_msg = (
+        "You are a veteran Kenyan broadsheet journalist. Return ONLY valid JSON strictly "
+        "matching this JSON Schema. Do not add markdown fences or commentary.\n"
+        f"SCHEMA: {schema_hint}"
+    )
+
+    last_err: Exception | None = None
+    for model_id in GROQ_MODELS:
+        try:
+            print(f"[GROQ] {label} -> {model_id}")
+            with httpx.Client(timeout=45.0) as client:
+                r = client.post(
+                    GROQ_ENDPOINT,
+                    headers={
+                        "Authorization": f"Bearer {GROQ_API_KEY}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model_id,
+                        "messages": [
+                            {"role": "system", "content": sys_msg},
+                            {"role": "user", "content": clipped_prompt},
+                        ],
+                        "response_format": {"type": "json_object"},
+                        "temperature": 0.45,
+                        "max_completion_tokens": 3800,
+                    },
+                )
+                r.raise_for_status()
+                content = r.json()["choices"][0]["message"]["content"]
+                return schema.model_validate_json(_strip_json_fences(content))
+        except Exception as exc:
+            last_err = exc
+            print(f"[GROQ WARN] {label} ({model_id}): {exc}")
+            time.sleep(3.0)
+    raise RuntimeError(f"Groq failed for {label}: {last_err}")
+
+
+def generate_structured(
+    client: genai.Client,
+    prompt: str,
+    schema: Any,
+    label: str,
+    groq_prompt: str | None = None,
+) -> tuple[Any, str]:
+    last_err: Exception | None = None
+    waits = [8, 16, 26, 38, 0]
+    dead_models: list[str] = []
+
+    for idx, wait_s in enumerate(waits):
+        active_pool = [m for m in GEMINI_POOL if m not in dead_models]
+        if not active_pool:
+            break
+        model_id = active_pool[idx % len(active_pool)]
+        try:
+            print(f"[AI] {label} -> {model_id} (try {idx + 1}/{len(waits)})")
+            resp = client.models.generate_content(
+                model=model_id,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=schema,
+                ),
+            )
+            parsed = schema.model_validate_json(_strip_json_fences(resp.text))
+            if GEMINI_POOL[0] != model_id:
+                GEMINI_POOL.remove(model_id)
+                GEMINI_POOL.insert(0, model_id)
+            return parsed, f"gemini:{model_id}"
+        except Exception as exc:
+            last_err = exc
+            msg = str(exc)
+            print(f"[AI WARN] {label} ({model_id}): {msg[:260]}")
+            if any(tok in msg for tok in ("401", "API_KEY_INVALID")):
+                raise
+            if any(tok in msg for tok in ("404", "NOT_FOUND", "not supported")):
+                dead_models.append(model_id)
+                continue
+            if wait_s > 0:
+                pause = wait_s + random.uniform(0.0, 3.0)
+                print(f"[AI WAIT] Sleeping {pause:.1f}s...")
+                time.sleep(pause)
+
+    # Remove permanently dead models globally for rest of run
+    for dm in dead_models:
+        if dm in GEMINI_POOL:
+            GEMINI_POOL.remove(dm)
+
+    if GROQ_API_KEY:
+        parsed = _call_groq_json(groq_prompt or prompt, schema, label)
+        return parsed, "groq"
+
+    raise RuntimeError(f"All models failed for {label}: {last_err}")
 
 
 def fetch_wikimedia_image(client: httpx.Client, query: str) -> tuple[str, str]:
@@ -510,7 +862,7 @@ def fetch_wikimedia_image(client: httpx.Client, query: str) -> tuple[str, str]:
         return "", ""
     try:
         resp = client.get(
-            "https://commons.wikimedia.org/w/api.php",
+            "[https://commons.wikimedia.org/w/api.php](https://commons.wikimedia.org/w/api.php)",
             params={
                 "action": "query",
                 "generator": "search",
@@ -519,7 +871,7 @@ def fetch_wikimedia_image(client: httpx.Client, query: str) -> tuple[str, str]:
                 "gsrlimit": "4",
                 "prop": "imageinfo",
                 "iiprop": "url|extmetadata",
-                "iiurlwidth": "900",
+                "iiurlwidth": "960",
                 "format": "json",
             },
             headers={"User-Agent": WIKIMEDIA_UA},
@@ -544,107 +896,128 @@ def fetch_wikimedia_image(client: httpx.Client, query: str) -> tuple[str, str]:
     return "", ""
 
 
-def dedupe_picks(
-    ids: list[int],
-    limit: int,
-    used: set[int],
-    by_id: dict[int, dict[str, Any]],
-    fallback_hint: str,
-) -> list[int]:
-    out: list[int] = []
-    for i in ids:
-        if i in by_id and i not in used and len(out) < limit:
-            out.append(i)
-            used.add(i)
-    if len(out) < limit:
-        for cid, cand in by_id.items():
-            if len(out) >= limit:
-                break
-            if cid not in used and cand["section_hint"] == fallback_hint:
-                out.append(cid)
-                used.add(cid)
-    return out
-
-
-def format_source_block(
-    ids: list[int],
-    by_id: dict[int, dict[str, Any]],
+# --- Fact Block Formatting ---
+def format_cluster_facts(
+    cl: dict[str, Any],
     enriched: dict[int, dict[str, Any]],
+    slot: int,
+    max_chars_per_doc: int = 3400,
+    is_lead: bool = False,
 ) -> str:
-    blocks = []
-    for cid in ids:
-        c = by_id[cid]
-        e = enriched.get(cid, {})
-        body = e.get("full_text") or c["summary"] or c["title"]
-        mode = (
-            "FULL ARTICLE TEXT (in memory only)"
-            if e.get("has_full_text")
-            else "HEADLINE / SNIPPET ONLY (do NOT invent unstated quotes or numbers)"
+    p = cl["primary"]
+    rich = cluster_is_rich(cl, enriched)
+    sources = list(dict.fromkeys(x["source_name"] for x in cl["items"]))
+    target_len = (
+        "650–800 words (4 sections, 6–8 paragraphs total)"
+        if (is_lead and rich)
+        else (
+            "420–560 words (3 sections, 4–5 paragraphs total)"
+            if rich
+            else "110–180 words HONEST BRIEF (1–2 short sections; do NOT pad or fabricate)"
         )
-        blocks.append(
-            f"=== ARTICLE [{cid}] ===\n"
-            f"Desk: {c['section_hint']} | Source: {c['source_name']} | Published: {c['published']}\n"
-            f"Original Headline: {c['title']}\n"
-            f"Material: {mode}\n"
-            f"Facts:\n{body}\n"
-        )
-    return "\n".join(blocks)
+    )
+    parts = [
+        f"=== SLOT {slot} ===",
+        f"Beat: {p['beat_hint']} | Outlets ({len(sources)}): {', '.join(sources)} | Published: {p['published']}",
+        f"Material Quality: {'RICH MULTI-SOURCE / FULL TEXT' if rich else 'HEADLINE/SNIPPET ONLY'}",
+        f"Target Depth: {target_len}",
+    ]
+    for i, item in enumerate(cl["items"][:3]):
+        enr = enriched.get(item["id"], {})
+        body = enr.get("full_text") or item["summary"] or ""
+        if body:
+            body = body[: (max_chars_per_doc if i == 0 else 1800)]
+            label = "FULL TEXT" if enr.get("has_full_text") else "SNIPPET"
+            parts.append(f"[{item['source_name']} — {label}] Headline: {item['title']}\n{body}")
+        else:
+            parts.append(f"[{item['source_name']} — HEADLINE ONLY] {item['title']}")
+    return "\n".join(parts)
 
 
-def hydrate_feature(
-    pick: Any,
-    by_id: dict[int, dict[str, Any]],
+# --- Hydration & Honest Fallbacks ---
+def hydrate_story(
+    draft: Any,
+    cl: dict[str, Any],
     enriched: dict[int, dict[str, Any]],
     wiki_client: httpx.Client,
     extra: dict[str, Any] | None = None,
-) -> dict[str, Any] | None:
-    cand = by_id.get(pick.article_id)
-    if not cand:
-        return None
-    enr = enriched.get(pick.article_id, {})
-    img_url = enr.get("image_url") or cand["image_url"]
-    img_credit = enr.get("image_credit") or cand["image_credit"]
+) -> dict[str, Any]:
+    p = cl["primary"]
+    enr = enriched.get(p["id"], {})
+    img_url = enr.get("image_url") or p["image_url"]
+    img_credit = enr.get("image_credit") or p["image_credit"]
     if not img_url:
-        img_url, img_credit = fetch_wikimedia_image(wiki_client, pick.wikimedia_query)
+        for alt in cl["items"][1:]:
+            ae = enriched.get(alt["id"], {})
+            if ae.get("image_url") or alt["image_url"]:
+                img_url = ae.get("image_url") or alt["image_url"]
+                img_credit = ae.get("image_credit") or alt["image_credit"]
+                break
+    if not img_url:
+        img_url, img_credit = fetch_wikimedia_image(wiki_client, getattr(draft, "wikimedia_query", ""))
 
-    paras = [p.strip() for p in pick.paragraphs if p.strip()]
-    wc = word_count(paras)
-    preview = paras[0] if paras else ""
+    secs = [
+        {
+            "crosshead": s.crosshead.strip(),
+            "paragraphs": [px.strip() for px in s.paragraphs if px.strip()],
+        }
+        for s in draft.sections
+        if any(px.strip() for px in s.paragraphs)
+    ]
+    flat_paras = flatten_sections(draft.sections)
+    wc = count_words(flat_paras)
+    preview = flat_paras[0] if flat_paras else p["summary"]
     if len(preview) > 220:
         preview = preview[:219].rsplit(" ", 1)[0] + "…"
 
-    item = {
-        "id": f"f-{cand['id']}",
-        "tag": pick.tag,
-        "headline": pick.headline,
-        "subhead": pick.subhead,
+    related_sources = [
+        {
+            "source_name": x["source_name"],
+            "title": x["title"],
+            "url": enriched.get(x["id"], {}).get("real_url") or x["url"],
+        }
+        for x in cl["items"][:4]
+    ]
+    unique_outlets = list(dict.fromkeys(x["source_name"] for x in cl["items"]))
+
+    item: dict[str, Any] = {
+        "id": f"f-{p['id']}",
+        "tag": draft.tag.strip() or p["beat_hint"],
+        "headline": draft.headline.strip() or p["title"],
+        "subhead": draft.subhead.strip(),
         "summary": preview,
-        "paragraphs": paras,
+        "sections": secs,
+        "paragraphs": flat_paras,
+        "pull_quote": getattr(draft, "pull_line", "").strip(),
+        "players_and_stakes": [x.strip() for x in getattr(draft, "players_and_stakes", []) if x.strip()],
+        "by_the_numbers": [x.strip() for x in getattr(draft, "by_the_numbers", []) if x.strip()],
+        "what_to_watch": getattr(draft, "what_to_watch", "").strip(),
         "word_count": wc,
         "read_time_min": max(1, round(wc / 190)),
-        "source_full_text_used": bool(enr.get("has_full_text")),
-        "source_name": cand["source_name"],
-        "url": enr.get("real_url") or cand["url"],
-        "published": cand["published"],
+        "source_count": len(unique_outlets),
+        "related_sources": related_sources,
+        "source_full_text_used": any(enriched.get(x["id"], {}).get("has_full_text") for x in cl["items"]),
+        "source_name": p["source_name"],
+        "url": enr.get("real_url") or p["url"],
+        "published": p["published"],
         "image_url": img_url,
         "image_credit": img_credit,
-        "image_alt": pick.headline,
+        "image_alt": draft.headline.strip() or p["title"],
     }
     if extra:
         item.update(extra)
     return item
 
 
-def split_fallback_paragraphs(text: str, max_paras: int = 2) -> list[str]:
+def split_excerpt(text: str, max_paras: int = 2) -> list[str]:
     if not text:
         return []
     parts = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n{2,}", text) if p.strip()]
-    if len(parts) <= 1 and len(text) > 240:
+    if len(parts) <= 1 and len(text) > 250:
         sents = re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text).strip())
-        chunks: list[str] = []
-        cur = ""
+        cur, chunks = "", []
         for s in sents:
-            if len(cur) + len(s) > 260 and cur:
+            if len(cur) + len(s) > 280 and cur:
                 chunks.append(cur.strip())
                 cur = s
             else:
@@ -652,77 +1025,73 @@ def split_fallback_paragraphs(text: str, max_paras: int = 2) -> list[str]:
         if cur:
             chunks.append(cur.strip())
         parts = chunks
-    clipped = []
-    for p in parts[:max_paras]:
-        if len(p) > 320:
-            p = p[:319].rsplit(" ", 1)[0] + "…"
-        clipped.append(p)
-    return clipped
+    return [p[:319].rsplit(" ", 1)[0] + "…" if len(p) > 320 else p for p in parts[:max_paras]]
 
 
-def make_fallback_feature(
-    cid: int,
-    by_id: dict[int, dict[str, Any]],
+def make_fallback_story(
+    cl: dict[str, Any],
     enriched: dict[int, dict[str, Any]],
     wiki_client: httpx.Client,
     tag_label: str,
     is_lead: bool = False,
     is_med: bool = False,
 ) -> dict[str, Any]:
-    cand = by_id[cid]
-    enr = enriched.get(cid, {})
-    raw_body = enr.get("full_text") or cand["summary"] or ""
-    paras = split_fallback_paragraphs(raw_body, max_paras=2)
+    p = cl["primary"]
+    enr = enriched.get(p["id"], {})
+    raw_body = enr.get("full_text") or p["summary"] or ""
+    paras = split_excerpt(raw_body, max_paras=2)
     if not paras:
         paras = [
-            f"Published by {cand['source_name']} ({cand['published']}). "
-            "Open the original source link below to read the complete report."
+            f"Reported by {p['source_name']} ({p['published']}). "
+            "Open the original source link below to read the complete article."
         ]
 
-    img_url = enr.get("image_url") or cand["image_url"]
-    img_credit = enr.get("image_credit") or cand["image_credit"]
+    img_url = enr.get("image_url") or p["image_url"]
+    img_credit = enr.get("image_credit") or p["image_credit"]
     if not img_url:
-        img_url, img_credit = fetch_wikimedia_image(wiki_client, " ".join(cand["title"].split()[:4]))
+        img_url, img_credit = fetch_wikimedia_image(wiki_client, " ".join(p["title"].split()[:4]))
 
-    wc = word_count(paras)
-    preview = paras[0][:219].rsplit(" ", 1)[0] + "…" if len(paras[0]) > 220 else paras[0]
+    wc = count_words(paras)
+    related_sources = [
+        {
+            "source_name": x["source_name"],
+            "title": x["title"],
+            "url": enriched.get(x["id"], {}).get("real_url") or x["url"],
+        }
+        for x in cl["items"][:4]
+    ]
     item: dict[str, Any] = {
-        "id": f"f-{cid}",
-        "tag": f"{tag_label} · WIRE EXCERPT",
-        "headline": cand["title"],
-        "subhead": f"From {cand['source_name']} — full AI write-up skipped during a temporary Gemini 503 spike.",
-        "summary": preview,
+        "id": f"f-{p['id']}",
+        "tag": f"{tag_label} · EXCERPT",
+        "headline": p["title"],
+        "subhead": f"From {p['source_name']} — AI desk write-up skipped during rate-limit/503 failover.",
+        "summary": paras[0][:219].rsplit(" ", 1)[0] + "…" if len(paras[0]) > 220 else paras[0],
+        "sections": [{"crosshead": "", "paragraphs": paras}],
         "paragraphs": paras,
+        "pull_quote": "",
+        "players_and_stakes": [],
+        "by_the_numbers": [],
+        "what_to_watch": "",
         "word_count": wc,
         "read_time_min": max(1, round(wc / 190)),
+        "source_count": len(dict.fromkeys(x["source_name"] for x in cl["items"])),
+        "related_sources": related_sources,
         "source_full_text_used": bool(enr.get("has_full_text")),
-        "source_name": cand["source_name"],
-        "url": enr.get("real_url") or cand["url"],
-        "published": cand["published"],
+        "source_name": p["source_name"],
+        "url": enr.get("real_url") or p["url"],
+        "published": p["published"],
         "image_url": img_url,
         "image_credit": img_credit,
-        "image_alt": cand["title"],
-        "pull_quote": "",
+        "image_alt": p["title"],
     }
     if is_lead:
-        item["why_it_matters"] = (
-            "The AI editorial desk hit temporary Gemini high-demand limits during this run; "
-            "open the original report below for full reporting."
-        )
-        item["key_facts"] = [
-            f"Source: {cand['source_name']} ({cand['published']})",
-            "All daily wire dispatches below remain complete.",
-        ]
+        item["why_it_matters"] = "Open the linked reports below for complete coverage while the AI desk recovers."
+        item["key_facts"] = [f"Source: {p['source_name']} ({p['published']})"]
     if is_med:
-        item["key_facts"] = [f"Reported by {cand['source_name']} ({cand['published']})."]
-        item["caveat_cost_kenya"] = (
-            "Automated Kenya cost/SHA note paused during a temporary Gemini 503 spike. "
-            "Confirm availability and coverage against current Kenyan Ministry of Health guidelines and your hospital formulary."
-        )
-        item["caveat_safety"] = (
-            "Always read the full primary study or guideline before applying any finding clinically; "
-            "do not rely on a short excerpt for diagnosis or dosing."
-        )
+        item["key_facts"] = [f"Reported by {p['source_name']} ({p['published']})."]
+        item["caveat_cost_kenya"] = "Automated Kenya cost/SHA note unavailable this run — verify with Kenyan MoH guidelines and hospital formulary."
+        item["caveat_safety"] = "Read the primary study before applying any finding clinically; excerpts omit critical exclusions and dosing nuance."
+        item["ward_verdict"] = "Treat as headline awareness only until reviewing the source paper."
     return item
 
 
@@ -741,7 +1110,7 @@ def build_wire_item(cand: dict[str, Any], desk_key: str) -> dict[str, Any]:
     }
 
 
-def write_edition(edition: dict[str, Any], edition_date: str, ai_passes_ok: int) -> None:
+def write_edition(edition: dict[str, Any], edition_date: str, desks_ok: int, total_calls: int) -> None:
     EDITIONS_DIR.mkdir(parents=True, exist_ok=True)
     edition_path = EDITIONS_DIR / f"{edition_date}.json"
     latest_path = OUT_DIR / "latest.json"
@@ -768,7 +1137,7 @@ def write_edition(edition: dict[str, Any], edition_date: str, ai_passes_ok: int)
                     "front_headline": meta.get("front_headline", ""),
                     "total_features": meta.get("total_features", 0),
                     "total_wire": meta.get("total_wire", 0),
-                    "pullout_title": (data.get("pullout") or {}).get("title", "Complete Edition"),
+                    "pullout_title": meta.get("front_headline", "Complete Edition"),
                     "file": f"data/editions/{f.name}",
                 }
             )
@@ -776,260 +1145,192 @@ def write_edition(edition: dict[str, Any], edition_date: str, ai_passes_ok: int)
             continue
     index_path.write_text(json.dumps(index_items, ensure_ascii=False, indent=2), encoding="utf-8")
     print(
-        f"[DONE] Saved {edition_path.name} "
-        f"({edition['meta']['total_features']} features, {edition['meta']['total_wire']} wire items, "
-        f"{ai_passes_ok}/4 AI passes OK, {len(index_items)} kept)."
+        f"[DONE] Saved {edition_path.name}: {edition['meta']['total_features']} features, "
+        f"{edition['meta']['total_wire']} wire items, {desks_ok}/{total_calls} AI calls OK."
     )
 
 
 def main() -> None:
     if not os.environ.get("GEMINI_API_KEY"):
-        raise SystemExit("ERROR: Set GEMINI_API_KEY in your environment or GitHub Secrets.")
+        raise SystemExit("ERROR: Set GEMINI_API_KEY in environment or GitHub Secrets.")
 
     now_eat = datetime.now(EAT)
     edition_date = now_eat.strftime("%Y-%m-%d")
     config = json.loads(FEEDS_PATH.read_text(encoding="utf-8-sig"))
 
+    print(
+        f"[CONFIG] Gemini pool: {GEMINI_POOL} | "
+        f"Groq fallback: {'ENABLED' if GROQ_API_KEY else 'disabled (no GROQ_API_KEY)'}"
+    )
+
     candidates = fetch_all_feeds(config, now_eat)
-    if len(candidates) < 20:
+    if len(candidates) < 25:
         raise SystemExit(f"ERROR: Too few RSS candidates fetched ({len(candidates)}).")
 
-    by_id = {c["id"]: c for c in candidates}
+    clusters = build_clusters(candidates)
+    enriched = prefetch_pool(clusters)
+    lead_cl, selected_cls = select_edition_clusters(clusters, enriched)
+
+    if not lead_cl:
+        raise SystemExit("ERROR: No lead cluster available.")
+
     client = genai.Client()
-    ai_passes_ok = 0
-
-    # --- Pass 1: Chief Editor Curator across ALL 9 desks ---
-    slim_lines = [
-        f'[{c["id"]}] ({c["section_hint"]} | {c["beat_hint"]} | {c["source_name"]}) {c["title"]}'
-        for c in candidates
-    ]
-    curator_prompt = f"""You are the Chief Editor of "The Nyalenda Edition" ({now_eat.strftime('%A, %d %B %Y')}, EAT) — the sole daily news & culture source for a curious 4th-year MBChB medical student in Kisumu, Kenya (JOOTRH rotations; zero social media).
-
-Pick DISTINCT integer article_id values strictly from the candidates below (do NOT repeat any ID across desks):
-- lead_id: 1 strongest overall headline (major Kenya/Kisumu, Africa/world, health, or landmark culture event).
-- kenya_ids: 3 distinct items from section kenya (try to include Kisumu/Nyanza or politics/economy or opportunities).
-- africa_world_ids: 3 distinct items from africa_world.
-- medicine_ids: 3 distinct items from medicine (high-value clinical/therapeutics/health news).
-- science_earth_ids: 2 distinct items from science_earth (1 science/discovery + 1 wildlife/geography if available).
-- tech_craft_ids: 2 distinct items from tech_craft (1 tech/AI/code + 1 video/graphic production if available).
-- film_tv_ids: 2 distinct items from film_tv (include Dune/African cinema if present).
-- music_ids: 2 distinct items from music (mix Kenya/Africa/hip-hop/R&B/global).
-- style_photo_ids: 2 distinct items from style_photo (1 fashion + 1 photography/art if available).
-- books_ideas_ids: 2 distinct items from books_ideas (1 literature/comics + 1 sociology/ideas if available).
-- banter_id: 1 fun item from fun (Nairobi Wire / Know Your Meme / The Onion), or -1 if none.
-- comic_id: exact xkcd id from fun, or -1 if none.
-
-CANDIDATES:
-{chr(10).join(slim_lines)}
-"""
-    curated: CuratorPlan | None = None
-    try:
-        curated = gemini_json(client, curator_prompt, CuratorPlan, "Curator Pass")
-        ai_passes_ok += 1
-    except Exception as exc:
-        print(f"[AI FALLBACK] Curator Pass failed — picking newest items per desk: {exc}")
-
-    used: set[int] = set()
-    if curated and curated.lead_id in by_id:
-        lead_id = curated.lead_id
-    else:
-        lead_id = candidates[0]["id"]
-    used.add(lead_id)
-
-    picks = {
-        key: dedupe_picks(
-            getattr(curated, f"{key}_ids", []) if curated else [],
-            limit,
-            used,
-            by_id,
-            key,
-        )
-        for key, limit in DESK_QUOTAS.items()
-    }
-
-    if curated and curated.banter_id in by_id:
-        banter_id = curated.banter_id
-    else:
-        banter_id = next(
-            (c["id"] for c in candidates if c["section_hint"] == "fun" and c["beat_hint"] != "xkcd"),
-            -1,
-        )
-
-    if curated and curated.comic_id in by_id:
-        comic_id = curated.comic_id
-    else:
-        comic_id = next(
-            (c["id"] for c in candidates if c["section_hint"] == "fun" and c["beat_hint"] == "xkcd"),
-            -1,
-        )
-
-    featured_ids = {lead_id}
-    for lst in picks.values():
-        featured_ids.update(lst)
-
-    # --- Pass 2: In-Memory Full-Text Read for ONLY the 22 Flagship Stories ---
-    enriched = enrich_candidates(featured_ids, by_id)
-
-    # --- Pass 3A: News, Politics & Ideas Writer ---
-    news_ids = [lead_id] + picks["kenya"] + picks["africa_world"] + picks["books_ideas"]
-    news_prompt = f"""You are a senior broadsheet journalist writing "The Nyalenda Edition" ({now_eat.strftime('%A, %d %B %Y')}, EAT).
-
-RULES:
-- Write ORIGINAL, lively, multi-paragraph newspaper articles in your own words — never copy source sentences verbatim and never write thin 2-line blurbs.
-- Ground every name, figure, place, and claim strictly in the provided Facts. When only headline/snippet exists, write 2–3 crisp contextualized paragraphs without fabricating quotes or statistics.
-- lead (article_id={lead_id}): 4–5 paragraphs (~350–450 words), headline, subhead, pull_quote, 1-sentence why_it_matters, 3 key_facts bullets.
-- kenya (exact IDs {picks['kenya']}): 3 stories, 3 paragraphs each (~220–290 words), headline, subhead, pull_quote.
-- africa_world (exact IDs {picks['africa_world']}): 3 stories, 3 paragraphs each (~220–290 words), headline, subhead, pull_quote.
-- books_ideas (exact IDs {picks['books_ideas']}): 2 stories, 3 paragraphs each (~200–270 words), headline, subhead, pull_quote.
-- kiswahili_corner: 2 crisp Kenyan Kiswahili paragraphs reflecting on today's local theme + 1 short authentic Dholuo greeting or proverb in dholuo_note.
-- editors_note: 2–3 warm, grounded sentences welcoming the reader to tonight's full 9-desk edition.
-- wikimedia_query: 2–4 clean concrete nouns for photo fallback.
-
-FACTS:
-{format_source_block(news_ids, by_id, enriched)}
-"""
-    news_draft: NewsIdeasDraft | None = None
-    try:
-        time.sleep(10)
-        news_draft = gemini_json(client, news_prompt, NewsIdeasDraft, "News & Ideas Desk")
-        ai_passes_ok += 1
-    except Exception as exc:
-        print(f"[AI FALLBACK] News & Ideas Desk failed — using wire excerpts: {exc}")
-
-    # --- Pass 3B: Medicine, Science & Earth Writer ---
-    med_ids = picks["medicine"] + picks["science_earth"]
-    med_prompt = f"""You are the Medicine, Science & Environment Editor of "The Nyalenda Edition" ({now_eat.strftime('%A, %d %B %Y')}, EAT).
-
-RULES:
-- Write ORIGINAL multi-paragraph reporting grounded strictly in the Facts (never copy verbatim, never invent trial figures or quotes).
-- medicine (exact IDs {picks['medicine']}): 3 clinical stories, 3–4 paragraphs each (~240–320 words), plus:
-  - key_facts: 3 concise evidence bullets.
-  - caveat_cost_kenya: 2–4 practical sentences on cost, generic availability, SHA/SHIF context, and real-world feasibility in a Kenyan Level 4/5 public hospital (never invent exact prices).
-  - caveat_safety: 2–4 practical sentences on diagnostic/therapeutic pitfalls, monitoring, or guideline boundaries (educational only — never personal dosing advice).
-- science_earth (exact IDs {picks['science_earth']}): 2 stories, 3 paragraphs each (~200–270 words), headline, subhead, pull_quote.
-- rapid_briefs: 5 crisp 1-sentence news flashes highlighting important factual headlines from tonight's edition.
-- wikimedia_query: 2–4 clean concrete nouns for photo fallback.
-
-FACTS:
-{format_source_block(med_ids, by_id, enriched)}
-"""
-    med_draft: MedScienceDraft | None = None
-    try:
-        time.sleep(10)
-        med_draft = gemini_json(client, med_prompt, MedScienceDraft, "Medicine & Science Desk")
-        ai_passes_ok += 1
-    except Exception as exc:
-        print(f"[AI FALLBACK] Medicine & Science Desk failed — using wire excerpts: {exc}")
-
-    # --- Pass 3C: Tech, Film, Music, Style & Back Page Writer ---
-    cult_ids = picks["tech_craft"] + picks["film_tv"] + picks["music"] + picks["style_photo"]
-    banter_cand = by_id.get(banter_id)
-    banter_ctx = (
-        f"[{banter_cand['id']}] {banter_cand['source_name']}: {banter_cand['title']} :: {banter_cand['summary']}"
-        if banter_cand
-        else "None"
-    )
-    lead_hl_for_prompt = news_draft.lead.headline if news_draft else by_id[lead_id]["title"]
-
-    cult_prompt = f"""You are the Culture, Tech, Film, Music & Style Editor of "The Nyalenda Edition" ({now_eat.strftime('%A, %d %B %Y')}, EAT).
-
-RULES:
-- Write ORIGINAL, sharp, multi-paragraph broadsheet journalism grounded strictly in the Facts (no verbatim copying, no invented quotes).
-- tech_craft (exact IDs {picks['tech_craft']}): 2 stories, 3 paragraphs each (~200–270 words), headline, subhead, pull_quote.
-- film_tv (exact IDs {picks['film_tv']}): 2 stories, 3 paragraphs each (~200–270 words), headline, subhead, pull_quote.
-- music (exact IDs {picks['music']}): 2 stories, 3 paragraphs each (~200–270 words), headline, subhead, pull_quote.
-- style_photo (exact IDs {picks['style_photo']}): 2 stories, 3 paragraphs each (~200–270 words), headline, subhead, pull_quote.
-- meme_brief: 1 crisp title + 2–3 sentence plain-English explainer of tonight's banter item ({banter_ctx}).
-- quiz: exactly 6 multiple-choice questions (4 options each, 0-based answer_index, 1-sentence explanation) covering medicine, science, tech, film, music, and style/culture from the stories above.
-- audio_script: ~240–280 words, crisp Kenyan evening newsreader voice covering lead ({lead_hl_for_prompt}), top highlights across desks, one clinical caveat, and signing off warmly for Kisumu suppertime.
-- wikimedia_query: 2–4 clean concrete nouns for photo fallback.
-
-FACTS:
-{format_source_block(cult_ids, by_id, enriched)}
-"""
-    cult_draft: CultureTechDraft | None = None
-    try:
-        time.sleep(10)
-        cult_draft = gemini_json(client, cult_prompt, CultureTechDraft, "Culture, Tech & Style Desk")
-        ai_passes_ok += 1
-    except Exception as exc:
-        print(f"[AI FALLBACK] Culture, Tech & Style Desk failed — using wire excerpts: {exc}")
-
-    # --- Hydrate Flagship Features (with clean fallback for any missing desk or ID) ---
-    draft_lists: dict[str, list[Any]] = {
-        "kenya": news_draft.kenya if news_draft else [],
-        "africa_world": news_draft.africa_world if news_draft else [],
-        "medicine": med_draft.medicine if med_draft else [],
-        "science_earth": med_draft.science_earth if med_draft else [],
-        "tech_craft": cult_draft.tech_craft if cult_draft else [],
-        "film_tv": cult_draft.film_tv if cult_draft else [],
-        "music": cult_draft.music if cult_draft else [],
-        "style_photo": cult_draft.style_photo if cult_draft else [],
-        "books_ideas": news_draft.books_ideas if news_draft else [],
-    }
-
-    desks_out: dict[str, Any] = {}
-    total_features = 0
-    total_wire = 0
+    ai_ok = 0
+    total_calls = 1 + len(DESKS) + 1  # Lead + 16 desks + Wrap
+    featured_ids: set[int] = {x["id"] for x in lead_cl["items"]}
+    for cls in selected_cls.values():
+        for cl in cls:
+            featured_ids.update(x["id"] for x in cl["items"])
 
     with httpx.Client(timeout=10.0, follow_redirects=True, headers={"User-Agent": BROWSER_UA}) as wiki_client:
-        if news_draft:
-            lead = hydrate_feature(
-                news_draft.lead,
-                by_id,
+        # --- 1. Cover Story (Dedicated Call) ---
+        lead_facts = format_cluster_facts(lead_cl, enriched, slot=0, max_chars_per_doc=4200, is_lead=True)
+        lead_prompt = f"""You are the Editor-in-Chief writing the front-page Cover Story for "The Nyalenda Edition" ({now_eat.strftime('%A, %d %B %Y')}, EAT).
+{EDITORIAL_BANS}
+
+STRUCTURE:
+- front_headline: 2–7 word punchy display cover line (broadsheet front-page punch).
+- editors_note: 2–3 direct, grounded sentences introducing tonight's 16-desk edition.
+- lead (slot=0): Follow Target Depth strictly. First section has crosshead="" (opening hook lead); subsequent sections have crisp 2–4 word bold crossheads.
+- pull_line: 1 sharp analytical sentence in the paper's voice (NOT a fabricated quote from a person).
+- players_and_stakes: 3–4 crisp bullets ("Name/Institution: what they want or stand to lose").
+- by_the_numbers: verified figures from Facts only (or [] if none).
+- what_to_watch: 1 concrete sentence on next step/date/tension (do not invent dates).
+- why_it_matters: 1–2 direct sentences on why this hits Kenya, Kisumu, or the wider world.
+- key_facts: 4 crisp factual bullets strictly from Facts.
+- wikimedia_query: 2–4 concrete nouns for photo fallback.
+
+FACTS:
+{lead_facts}
+"""
+        lead_groq_prompt = lead_prompt[:14000]
+        lead_story = None
+        front_headline = ""
+        editors_note = ""
+        try:
+            lead_res, provider = generate_structured(client, lead_prompt, LeadDraft, "Cover Lead", lead_groq_prompt)
+            print(f"[COVER OK] via {provider}")
+            ai_ok += 1
+            front_headline = lead_res.front_headline.strip()
+            editors_note = lead_res.editors_note.strip()
+            lead_story = hydrate_story(
+                lead_res.lead,
+                lead_cl,
                 enriched,
                 wiki_client,
                 {
-                    "pull_quote": news_draft.lead.pull_quote,
-                    "why_it_matters": news_draft.lead.why_it_matters,
-                    "key_facts": news_draft.lead.key_facts,
+                    "why_it_matters": lead_res.why_it_matters.strip(),
+                    "key_facts": [k.strip() for k in lead_res.key_facts if k.strip()],
                 },
             )
-        else:
-            lead = None
-        if not lead:
-            lead = make_fallback_feature(
-                lead_id, by_id, enriched, wiki_client, "Lead", is_lead=True
-            )
-        total_features += 1
+        except Exception as exc:
+            print(f"[COVER FALLBACK] {exc}")
+            lead_story = make_fallback_story(lead_cl, enriched, wiki_client, "COVER", is_lead=True)
+            front_headline = lead_story["headline"]
+
+        # --- 2. All 16 Dedicated Desk Writer Calls ---
+        desks_out: dict[str, Any] = {}
+        total_features = 1
+        total_wire = 0
+        desk_headlines_summary: list[str] = [f"COVER: {lead_story['headline']}"]
 
         for key, label, subtitle in DESKS:
+            cls = selected_cls.get(key, [])
             feats: list[dict[str, Any]] = []
-            hydrated_ids: set[int] = set()
-            for p in draft_lists.get(key, []):
-                if p.article_id in hydrated_ids:
-                    continue
-                if key == "medicine":
-                    extra = {
-                        "key_facts": p.key_facts,
-                        "caveat_cost_kenya": p.caveat_cost_kenya,
-                        "caveat_safety": p.caveat_safety,
-                    }
-                else:
-                    extra = {"pull_quote": getattr(p, "pull_quote", "")}
-                h = hydrate_feature(p, by_id, enriched, wiki_client, extra)
-                if h:
-                    feats.append(h)
-                    hydrated_ids.add(p.article_id)
+            if cls:
+                time.sleep(GEMINI_PACING_SECONDS)
+                fact_blocks = "\n\n".join(
+                    format_cluster_facts(cl, enriched, slot=i, max_chars_per_doc=3000)
+                    for i, cl in enumerate(cls)
+                )
+                groq_blocks = "\n\n".join(
+                    format_cluster_facts(cl, enriched, slot=i, max_chars_per_doc=1400)
+                    for i, cl in enumerate(cls)
+                )
+                voice = DESK_VOICES[key]
 
-            for cid in picks[key]:
-                if cid not in hydrated_ids and len(feats) < DESK_QUOTAS[key]:
-                    feats.append(
-                        make_fallback_feature(
-                            cid,
-                            by_id,
-                            enriched,
-                            wiki_client,
-                            label,
-                            is_med=(key == "medicine"),
-                        )
+                if key == "medicine":
+                    desk_prompt = f"""You are the Medicine Desk Editor for "The Nyalenda Edition" ({now_eat.strftime('%A, %d %B %Y')}, EAT).
+VOICE: {voice}
+{EDITORIAL_BANS}
+
+Write EXACTLY {len(cls)} stories matching slot 0..{len(cls)-1}.
+- Follow each slot's Target Depth strictly. First section crosshead="" (strong clinical hook); later sections use 2–4 word crossheads (e.g. "What Was Tested", "Numbers That Count", "Caveats").
+- Headline: 3–8 word sharp clinical display headline.
+- key_facts: 3 concise evidence bullets from Facts.
+- by_the_numbers: verified trial/cohort numbers only (or []).
+- caveat_cost_kenya: 2–3 practical sentences on generic availability, cost barriers, SHA/SHIF context & feasibility at a Kenyan Level 4/5 public hospital (never invent exact shilling prices).
+- caveat_safety: 2–3 sentences on diagnostic/therapeutic pitfalls, exclusions, or monitoring boundaries (educational only — no personal dosing advice).
+- ward_verdict: 1–2 blunt sentences on what actually changes on a ward round in Kisumu/Kenya right now.
+- what_to_watch: 1 sentence on guideline/approval/follow-up milestone.
+- pull_line: 1 sharp analytical sentence (no fabricated quotes).
+
+FACTS:
+{fact_blocks}
+"""
+                    groq_desk_prompt = desk_prompt.replace(fact_blocks, groq_blocks)
+                    schema_cls = MedicineDeskDraft
+                else:
+                    desk_prompt = f"""You are the {label} Editor for "The Nyalenda Edition" ({now_eat.strftime('%A, %d %B %Y')}, EAT).
+VOICE: {voice}
+{EDITORIAL_BANS}
+
+Write EXACTLY {len(cls)} stories matching slot 0..{len(cls)-1}.
+- Follow each slot's Target Depth strictly. Rich stories get real depth with scene/stakes opening, crossheads (first section crosshead="", later sections 2–4 word crossheads), competing angles when 2+ outlets appear, and concrete facts. Snippet-only stories stay tight (110–180 words) with zero invented details.
+- Headline: 2–7 word punchy broadsheet display headline (no bloated SEO headlines).
+- pull_line: 1 sharp analytical sentence in the paper's voice (NOT a fabricated quote from a person).
+- players_and_stakes: 2–3 crisp bullets ("Entity: what they want or risk") for rich stories, or [] for brief snippets.
+- by_the_numbers: verified numbers strictly from Facts (or [] if none).
+- what_to_watch: 1 concrete sentence on next milestone or unresolved tension.
+- wikimedia_query: 2–4 concrete nouns for photo fallback.
+
+FACTS:
+{fact_blocks}
+"""
+                    groq_desk_prompt = desk_prompt.replace(fact_blocks, groq_blocks)
+                    schema_cls = DeskDraft
+
+                try:
+                    draft_res, provider = generate_structured(
+                        client, desk_prompt, schema_cls, f"Desk: {label}", groq_desk_prompt
                     )
-                    hydrated_ids.add(cid)
+                    print(f"[DESK OK] {label:20s} ({len(draft_res.stories)}/{len(cls)}) via {provider}")
+                    ai_ok += 1
+                    by_slot = {st.slot: st for st in draft_res.stories}
+                    for i, cl in enumerate(cls):
+                        st = by_slot.get(i)
+                        if st is None and i < len(draft_res.stories):
+                            st = draft_res.stories[i]
+                        if st is not None:
+                            extra = None
+                            if key == "medicine":
+                                extra = {
+                                    "key_facts": [x.strip() for x in st.key_facts if x.strip()],
+                                    "caveat_cost_kenya": st.caveat_cost_kenya.strip(),
+                                    "caveat_safety": st.caveat_safety.strip(),
+                                    "ward_verdict": st.ward_verdict.strip(),
+                                }
+                            feats.append(hydrate_story(st, cl, enriched, wiki_client, extra))
+                        else:
+                            feats.append(
+                                make_fallback_story(
+                                    cl, enriched, wiki_client, label, is_med=(key == "medicine")
+                                )
+                            )
+                except Exception as exc:
+                    print(f"[DESK FALLBACK] {label}: {exc}")
+                    for cl in cls:
+                        feats.append(
+                            make_fallback_story(
+                                cl, enriched, wiki_client, label, is_med=(key == "medicine")
+                            )
+                        )
+
+            for f in feats:
+                desk_headlines_summary.append(f"{label}: {f['headline']} ({f['subhead'][:90]})")
 
             wire_cands = [
-                c
-                for c in candidates
-                if c["section_hint"] == key and c["id"] not in featured_ids
+                c for c in candidates if c["section_hint"] == key and c["id"] not in featured_ids
             ][:MAX_WIRE_PER_DESK]
             wire_items = [build_wire_item(c, key) for c in wire_cands]
 
@@ -1043,72 +1344,105 @@ FACTS:
                 "wire": wire_items,
             }
 
-    comic_cand = by_id.get(comic_id)
+    # --- 3. Kiswahili (Taifa Leo), Banter, Quiz & Audio Wrap ---
+    swahili_cands = [c for c in candidates if c["section_hint"] == "kiswahili"][:8]
+    fun_cands = [c for c in candidates if c["section_hint"] == "fun"]
+    comic_cand = next((c for c in fun_cands if c["beat_hint"] == "xkcd"), None)
+    banter_cand = next((c for c in fun_cands if c["beat_hint"] != "xkcd"), None)
     fun_wire = [
         build_wire_item(c, "fun")
-        for c in candidates
-        if c["section_hint"] == "fun" and c["id"] not in {banter_id, comic_id}
-    ][:12]
+        for c in fun_cands
+        if c is not comic_cand and c is not banter_cand
+    ][:14]
     total_wire += len(fun_wire)
 
-    front_headline = news_draft.front_headline if news_draft else lead["headline"]
-    editors_note = (
-        news_draft.editors_note
-        if news_draft
-        else (
-            f"All 9 desks and {total_wire} fresh wire dispatches landed tonight. "
-            "Gemini hit temporary high-demand (503) limits on the News & Ideas pass, "
-            "so affected feature cards show short source excerpts with original links."
-        )
+    swahili_ctx = "\n".join(f"- {c['title']} ({c['source_name']})" for c in swahili_cands[:5]) or "None"
+    banter_ctx = (
+        f"{banter_cand['source_name']}: {banter_cand['title']} :: {banter_cand['summary']}"
+        if banter_cand
+        else "None"
     )
-    kiswahili_corner = (
-        news_draft.kiswahili_corner.model_dump()
-        if news_draft
+    wrap_prompt = f"""You are wrapping up tonight's 16-desk edition of "The Nyalenda Edition" ({now_eat.strftime('%A, %d %B %Y')}, EAT).
+{EDITORIAL_BANS}
+
+TASKS:
+- rapid_briefs: 8 crisp 1-sentence factual flashes highlighting major headlines from across Kenya, counties, business, Africa, world, medicine, sports, and culture.
+- kiswahili_corner: 2–3 natural Kenyan Kiswahili paragraphs reflecting on tonight's top Kenya headlines (especially Taifa Leo items below) + 1 authentic short Dholuo greeting/proverb in dholuo_note.
+- meme_title & meme_explainer: 2–3 plain-English sentences unpacking tonight's banter item ({banter_ctx}).
+- quiz: EXACTLY 10 multiple-choice questions (4 options each, 0-based answer_index, 1-sentence explanation) spread across Kenya/politics, counties/business, Africa/world, medicine, KE sports, global sports (F1/NBA/football), tech, history, film/music, and style/books.
+- audio_script: 280–340 words in a sharp Kenyan evening newsreader voice covering the cover story, counties/business, world, medicine caveat, Kenya + global sports, and signing off warmly for Kisumu suppertime.
+
+TAIFA LEO HEADLINES:
+{swahili_ctx}
+
+TONIGHT'S EDITION HEADLINES:
+{chr(10).join(desk_headlines_summary[:45])}
+"""
+    wrap_res = None
+    try:
+        time.sleep(GEMINI_PACING_SECONDS)
+        wrap_res, provider = generate_structured(client, wrap_prompt, WrapDraft, "Wrap & Quiz")
+        print(f"[WRAP OK] via {provider}")
+        ai_ok += 1
+    except Exception as exc:
+        print(f"[WRAP FALLBACK] {exc}")
+
+    if not editors_note:
+        editors_note = (
+            f"Tonight's expanded 16-desk edition carries {total_features} broadsheet stories "
+            f"and {total_wire} wire dispatches across Kenya, all 47 counties, business, world, "
+            "medicine, sports, history, tech, and culture — finite, chronological, zero algorithms."
+        )
+
+    swahili_corner = (
+        wrap_res.kiswahili_corner.model_dump()
+        if wrap_res
         else {
-            "title": "Habari za Jioni",
+            "title": "Habari za Jioni kutoka Taifa Leo",
             "paragraphs": [
-                "Habari zote za leo zimekusanywa kwenye madawati yote tisa pamoja na orodha kamili ya viungo.",
-                "Sehemu ya uandishi wa AI imepata msongamano wa muda mfupi (503), lakini unaweza kusoma habari kamili moja kwa moja kupitia viungo vilivyo chini.",
+                "Madawati yote 16 ya leo yamekamilika pamoja na viungo vya moja kwa moja vya Taifa Leo hapa chini.",
+                "Soma habari kamili kwa utulivu kabla ya kupumzika usiku huu.",
             ],
             "dholuo_note": "Oimore kod habari mag odhiambo — som adimba to iywe maber.",
         }
     )
+    swahili_corner["links"] = [
+        {
+            "title": c["title"],
+            "url": c["url"],
+            "source_name": c["source_name"],
+            "published": c["published"],
+        }
+        for c in swahili_cands
+    ]
+
     rapid_briefs = (
-        med_draft.rapid_briefs
-        if med_draft
-        else [
-            by_id[i]["title"]
-            for i in [lead_id, *picks["kenya"][:2], *picks["medicine"][:2]]
-            if i in by_id
-        ]
+        wrap_res.rapid_briefs
+        if wrap_res
+        else [line.split(": ", 1)[-1] for line in desk_headlines_summary[:8]]
     )
     meme_title = (
-        cult_draft.meme_brief.title
-        if cult_draft
+        wrap_res.meme_title
+        if wrap_res
         else (banter_cand["title"] if banter_cand else "Tonight's Banter Pick")
     )
     meme_explainer = (
-        cult_draft.meme_brief.explainer
-        if cult_draft
-        else (
-            banter_cand["summary"]
-            if banter_cand and banter_cand["summary"]
-            else "Open the link below for tonight's banter item."
-        )
+        wrap_res.meme_explainer
+        if wrap_res
+        else (banter_cand["summary"] if banter_cand and banter_cand["summary"] else "Open the link below for tonight's banter item.")
     )
-    quiz_items = [q.model_dump() for q in cult_draft.quiz] if cult_draft else []
+    quiz_items = [q.model_dump() for q in wrap_res.quiz] if wrap_res else []
     audio_script = (
-        cult_draft.audio_script
-        if cult_draft
+        wrap_res.audio_script
+        if wrap_res
         else (
-            f"Good evening from The Nyalenda Edition. Tonight's top headline is: {lead['headline']}. "
-            f"You have {total_features} feature stories and {total_wire} wire dispatches across all nine desks. "
-            "Have a good evening and rest well."
+            f"Good evening from The Nyalenda Edition. Tonight's cover story is {lead_story['headline']}. "
+            f"All 16 desks carry {total_features} stories and {total_wire} wire dispatches. Rest well."
         )
     )
 
     edition = {
-        "schema_version": 3,
+        "schema_version": 4,
         "meta": {
             "publication": "The Nyalenda Edition",
             "date": edition_date,
@@ -1120,10 +1454,11 @@ FACTS:
             "total_features": total_features,
             "total_wire": total_wire,
             "desk_count": len(DESKS),
+            "ai_calls_ok": f"{ai_ok}/{total_calls}",
         },
-        "lead": lead,
+        "lead": lead_story,
         "rapid_briefs": rapid_briefs,
-        "kiswahili_corner": kiswahili_corner,
+        "kiswahili_corner": swahili_corner,
         "desks": desks_out,
         "fun_wire": fun_wire,
         "back_page": {
@@ -1150,7 +1485,7 @@ FACTS:
         "audio_script": audio_script,
     }
 
-    write_edition(edition, edition_date, ai_passes_ok)
+    write_edition(edition, edition_date, ai_ok, total_calls)
 
 
 if __name__ == "__main__":

@@ -1,69 +1,111 @@
 {
   "sections": {
-    "kenya": [
-      { "name": "People Daily", "type": "rss", "url": "https://peopledaily.digital/feed", "max_items": 7, "max_age_hours": 96 },
-      { "name": "Nation Kenya", "type": "rss", "url": "https://nation.africa/kenya/rss.xml", "max_items": 7, "max_age_hours": 96 },
-      { "name": "The EastAfrican", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theeastafrican.co.ke+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 120 },
-      { "name": "Kisumu & Nyanza", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22Kisumu%22+OR+JOOTRH+OR+Maseno+OR+Nyanza)+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 120 },
-      { "name": "Kenya Politics & Economy", "type": "google_news", "url": "https://news.google.com/rss/search?q=Kenya+(politics+OR+Parliament+OR+economy+OR+SHA+OR+SHIF+OR+Treasury)+when:3d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 96 },
-      { "name": "Kenya Opportunities", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Kenya+OR+Africa)+(scholarship+OR+fellowship+OR+grant+OR+%22medical+elective%22)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 168 }
+    "kisumu": [
+      { "name": "Kisumu & Nyanza", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22Kisumu%22+OR+Nyalenda+OR+JOOTRH+OR+Maseno+OR+%22Lake+Victoria%22+OR+Nyanza)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 10, "max_age_hours": 120 },
+      { "name": "Siaya, Homa Bay & Migori", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Siaya+OR+%22Homa+Bay%22+OR+Migori+OR+Kisii+OR+Nyamira)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 120 }
     ],
-    "africa_world": [
-      { "name": "BBC Africa", "type": "rss", "url": "https://feeds.bbci.co.uk/news/world/africa/rss.xml", "max_items": 6, "max_age_hours": 96 },
-      { "name": "The Guardian Africa", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(Africa+OR+Kenya+OR+Nigeria+OR+Ethiopia+OR+Sudan+OR+Ghana)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 120 },
-      { "name": "The Conversation Africa", "type": "rss", "url": "https://theconversation.com/africa/articles.atom", "max_items": 6, "max_age_hours": 168 },
+    "counties": [
+      { "name": "Kenya News Agency", "type": "rss", "url": "https://www.kenyanews.go.ke/feed/", "max_items": 12, "max_age_hours": 96 },
+      { "name": "KBC Digital", "type": "rss", "url": "https://www.kbc.co.ke/feed/", "max_items": 10, "max_age_hours": 96 },
+      { "name": "Coast & Rift Counties", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Mombasa+OR+Kilifi+OR+Kwale+OR+Nakuru+OR+Eldoret+OR+Uasin+Gishu+OR+Turkana+OR+Kericho)+county+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 120 },
+      { "name": "Central, Eastern & North", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Kiambu+OR+Nyeri+OR+Murang%27a+OR+Meru+OR+Machakos+OR+Garissa+OR+Mandera+OR+Kakamega+OR+Bungoma)+county+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 120 }
+    ],
+    "politics": [
+      { "name": "People Daily", "type": "rss", "url": "https://peopledaily.digital/feed", "max_items": 10, "max_age_hours": 96 },
+      { "name": "Nation Kenya", "type": "rss", "url": "https://nation.africa/kenya/rss.xml", "max_items": 10, "max_age_hours": 96 },
+      { "name": "Kenya Politics & Courts", "type": "google_news", "url": "https://news.google.com/rss/search?q=Kenya+(Parliament+OR+Senate+OR+Ruto+OR+IEBC+OR+Judiciary+OR+%22High+Court%22+OR+2027)+when:3d&hl=en&gl=KE&ceid=KE:en", "max_items": 10, "max_age_hours": 96 }
+    ],
+    "business": [
+      { "name": "Business Daily Africa", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:businessdailyafrica.com+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 10, "max_age_hours": 96 },
+      { "name": "Kenya Economy & Fintech", "type": "google_news", "url": "https://news.google.com/rss/search?q=Kenya+(CBK+OR+NSE+OR+Treasury+OR+KRA+OR+inflation+OR+%22M-Pesa%22+OR+Safaricom+OR+shilling+OR+agriculture)+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 96 },
+      { "name": "Scholarships & Opportunities", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Kenya+OR+Africa)+(scholarship+OR+fellowship+OR+grant+OR+%22medical+elective%22+OR+bursary)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 },
+      { "name": "Global Markets & Trade", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22interest+rate%22+OR+oil+price+OR+tariff+OR+%22global+economy%22+OR+IMF+OR+%22World+Bank%22)+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 96 }
+    ],
+    "africa": [
+      { "name": "BBC Africa", "type": "rss", "url": "https://feeds.bbci.co.uk/news/world/africa/rss.xml", "max_items": 8, "max_age_hours": 96 },
+      { "name": "The Conversation Africa", "type": "rss", "url": "https://theconversation.com/africa/articles.atom", "max_items": 7, "max_age_hours": 168 },
       { "name": "African Arguments", "type": "rss", "url": "https://africanarguments.org/feed/", "max_items": 5, "max_age_hours": 168 },
-      { "name": "Semafor", "type": "rss", "url": "https://www.semafor.com/rss.xml", "max_items": 6, "max_age_hours": 96 },
-      { "name": "The Guardian World", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(world+OR+Europe+OR+Asia+OR+%22Middle+East%22+OR+Ukraine+OR+US+OR+China)+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 96 },
-      { "name": "East Africa Watch", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Tanzania+OR+Uganda+OR+Rwanda+OR+Ethiopia+OR+%22East+Africa%22)+when:3d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 96 }
+      { "name": "The EastAfrican", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theeastafrican.co.ke+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 120 },
+      { "name": "The Guardian Africa", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(Africa+OR+Kenya+OR+Nigeria+OR+Ethiopia+OR+Sudan+OR+Ghana+OR+DRC)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 120 },
+      { "name": "East Africa Neighbours", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Tanzania+OR+Uganda+OR+Rwanda+OR+Ethiopia+OR+Somalia+OR+%22South+Sudan%22)+when:3d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 96 }
+    ],
+    "world": [
+      { "name": "Semafor", "type": "rss", "url": "https://www.semafor.com/rss.xml", "max_items": 9, "max_age_hours": 96 },
+      { "name": "The Guardian World", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(world+OR+Europe+OR+Asia+OR+%22Middle+East%22+OR+Ukraine+OR+US+OR+China+OR+UN)+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 96 },
+      { "name": "Americas & Europe", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22White+House%22+OR+EU+OR+NATO+OR+Ukraine+OR+Brazil+OR+UK+government)+when:3d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 72 },
+      { "name": "Asia & Middle East", "type": "google_news", "url": "https://news.google.com/rss/search?q=(China+OR+India+OR+Japan+OR+Gaza+OR+Israel+OR+Iran+OR+Syria)+when:3d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 72 }
     ],
     "medicine": [
-      { "name": "2 Minute Medicine", "type": "rss", "url": "https://www.2minutemedicine.com/feed/", "max_items": 7, "max_age_hours": 168 },
-      { "name": "STAT News", "type": "rss", "url": "https://www.statnews.com/feed/", "max_items": 6, "max_age_hours": 120 },
-      { "name": "The Guardian Health", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(health+OR+hospital+OR+medicine+OR+NHS+OR+vaccine+OR+disease)+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 144 },
-      { "name": "Kenya Health Headlines", "type": "google_news", "url": "https://news.google.com/rss/headlines/section/topic/HEALTH?hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 96 },
-      { "name": "Clinical KE & Paeds", "type": "google_news", "url": "https://news.google.com/rss/search?q=(paediatrics+OR+pediatrics+OR+malaria+OR+%22clinical+trial%22+OR+maternal+OR+hypertension+OR+diabetes)+Kenya+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 }
+      { "name": "2 Minute Medicine", "type": "rss", "url": "https://www.2minutemedicine.com/feed/", "max_items": 8, "max_age_hours": 168 },
+      { "name": "STAT News", "type": "rss", "url": "https://www.statnews.com/feed/", "max_items": 8, "max_age_hours": 120 },
+      { "name": "The Guardian Health", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(health+OR+hospital+OR+medicine+OR+NHS+OR+vaccine+OR+disease)+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 144 },
+      { "name": "Kenya Health Headlines", "type": "google_news", "url": "https://news.google.com/rss/headlines/section/topic/HEALTH?hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 96 },
+      { "name": "Clinical KE & Paeds", "type": "google_news", "url": "https://news.google.com/rss/search?q=(paediatrics+OR+pediatrics+OR+malaria+OR+maternal+OR+SHA+OR+SHIF+OR+hypertension+OR+diabetes)+Kenya+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 168 }
     ],
-    "science_earth": [
-      { "name": "Mongabay", "type": "rss", "url": "https://news.mongabay.com/feed/", "max_items": 7, "max_age_hours": 168 },
-      { "name": "Atlas Obscura", "type": "rss", "url": "https://www.atlasobscura.com/feeds/latest", "max_items": 6, "max_age_hours": 168 },
-      { "name": "Science & Space", "type": "google_news", "url": "https://news.google.com/rss/search?q=(science+breakthrough+OR+astronomy+OR+neuroscience+OR+biology+OR+discovery)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 144 },
-      { "name": "Geography & Wildlife KE", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Kenya+wildlife+OR+conservation+OR+ecology+OR+geography+OR+%22Lake+Victoria%22)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 }
+    "sports_ke": [
+      { "name": "Capital FM Sports", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:capitalfm.africa+(Gor+OR+Leopards+OR+Harambee+OR+FKF+OR+rugby+OR+rally+OR+athletics+OR+Kipchoge+OR+Shabana+OR+Ulinzi+OR+sports)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 9, "max_age_hours": 120 },
+      { "name": "Kenya Football & Athletics", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22FKF+Premier+League%22+OR+%22Harambee+Stars%22+OR+%22Harambee+Starlets%22+OR+%22Gor+Mahia%22+OR+%22AFC+Leopards%22+OR+%22Kenya+athletics%22)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 120 },
+      { "name": "Rugby, WRC, BAL & Africa", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22Shujaa%22+OR+%22Kenya+Simbas%22+OR+%22Safari+Rally%22+OR+%22African+Rally%22+OR+AFCON+OR+%22Basketball+Africa+League%22)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 168 }
+    ],
+    "sports_global": [
+      { "name": "BBC Sport Football", "type": "rss", "url": "https://feeds.bbci.co.uk/sport/football/rss.xml", "max_items": 9, "max_age_hours": 96 },
+      { "name": "BBC Sport Formula 1", "type": "rss", "url": "https://feeds.bbci.co.uk/sport/formula1/rss.xml", "max_items": 6, "max_age_hours": 120 },
+      { "name": "ESPN F1", "type": "rss", "url": "https://www.espn.in/espn/rss/f1/news", "max_items": 5, "max_age_hours": 120 },
+      { "name": "ESPN NBA", "type": "rss", "url": "https://www.espn.com/espn/rss/nba/news", "max_items": 8, "max_age_hours": 96 },
+      { "name": "BBC Sport Athletics", "type": "rss", "url": "https://feeds.bbci.co.uk/sport/athletics/rss.xml", "max_items": 4, "max_age_hours": 144 },
+      { "name": "BBC Sport Rugby Union", "type": "rss", "url": "https://feeds.bbci.co.uk/sport/rugby-union/rss.xml", "max_items": 4, "max_age_hours": 120 },
+      { "name": "BBC Sport Tennis", "type": "rss", "url": "https://feeds.bbci.co.uk/sport/tennis/rss.xml", "max_items": 4, "max_age_hours": 144 },
+      { "name": "BBC Sport Cricket", "type": "rss", "url": "https://feeds.bbci.co.uk/sport/cricket/rss.xml", "max_items": 4, "max_age_hours": 120 },
+      { "name": "BBC Sport All", "type": "rss", "url": "https://feeds.bbci.co.uk/sport/rss.xml", "max_items": 5, "max_age_hours": 96 }
     ],
     "tech_craft": [
-      { "name": "TechCabal", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:techcabal.com+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 144 },
-      { "name": "Ars Technica", "type": "rss", "url": "https://feeds.arstechnica.com/arstechnica/index", "max_items": 7, "max_age_hours": 96 },
-      { "name": "AI, Web & Kenya Tech", "type": "google_news", "url": "https://news.google.com/rss/search?q=(React+OR+JavaScript+OR+%22AI+model%22+OR+%22Kenya+tech%22+OR+smartphone)+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 120 },
-      { "name": "Video & Graphic Production", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22video+editing%22+OR+%22graphic+design%22+OR+typography+OR+VFX+OR+color+grading)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 }
+      { "name": "Ars Technica", "type": "rss", "url": "https://feeds.arstechnica.com/arstechnica/index", "max_items": 9, "max_age_hours": 96 },
+      { "name": "TechCabal", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:techcabal.com+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 144 },
+      { "name": "AI, Web & Kenya Tech", "type": "google_news", "url": "https://news.google.com/rss/search?q=(React+OR+JavaScript+OR+%22AI+model%22+OR+%22Kenya+tech%22+OR+smartphone+OR+cybersecurity)+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 120 },
+      { "name": "Video & Graphic Craft", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22video+editing%22+OR+%22graphic+design%22+OR+typography+OR+VFX+OR+%22color+grading%22)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 }
+    ],
+    "science_earth": [
+      { "name": "Mongabay", "type": "rss", "url": "https://news.mongabay.com/feed/", "max_items": 8, "max_age_hours": 168 },
+      { "name": "Atlas Obscura", "type": "rss", "url": "https://www.atlasobscura.com/feeds/latest", "max_items": 6, "max_age_hours": 168 },
+      { "name": "Science & Space", "type": "google_news", "url": "https://news.google.com/rss/search?q=(science+breakthrough+OR+astronomy+OR+NASA+OR+physics+OR+neuroscience+OR+biology)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 144 },
+      { "name": "Geography & Wildlife KE", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Kenya+wildlife+OR+conservation+OR+ecology+OR+geography+OR+%22Lake+Victoria%22+OR+climate)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 }
+    ],
+    "history": [
+      { "name": "Smithsonian History", "type": "rss", "url": "https://www.smithsonianmag.com/rss/history/", "max_items": 9, "max_age_hours": 168 },
+      { "name": "African & Kenyan History", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22African+history%22+OR+%22Kenyan+history%22+OR+colonial+archive+OR+fossil+Kenya+OR+Swahili+coast+history)+when:14d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 336 },
+      { "name": "Archaeology & World History", "type": "google_news", "url": "https://news.google.com/rss/search?q=(archaeology+discovery+OR+ancient+civilization+OR+historian+OR+museum+artifact)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 168 }
     ],
     "film_tv": [
-      { "name": "The Guardian Film", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(film+OR+cinema+OR+movie+OR+actor+OR+director)+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 144 },
-      { "name": "No Film School", "type": "rss", "url": "https://nofilmschool.com/rss.xml", "max_items": 6, "max_age_hours": 168 },
-      { "name": "Dune & African Cinema", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22Dune%22+OR+%22Denis+Villeneuve%22+OR+%22African+cinema%22+OR+%22Kenyan+film%22)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 168 },
+      { "name": "No Film School", "type": "rss", "url": "https://nofilmschool.com/rss.xml", "max_items": 7, "max_age_hours": 168 },
+      { "name": "The Guardian Film", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(film+OR+cinema+OR+movie+OR+actor+OR+director)+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 144 },
+      { "name": "Dune & African Cinema", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22Dune%22+OR+%22Denis+Villeneuve%22+OR+%22African+cinema%22+OR+%22Kenyan+film%22)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 },
       { "name": "Global Film & TV", "type": "google_news", "url": "https://news.google.com/rss/search?q=(movie+release+OR+box+office+OR+television+series+review+OR+Oscar)+when:4d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 120 }
     ],
     "music": [
-      { "name": "The Guardian Music", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(music+OR+album+OR+concert+OR+rapper+OR+singer)+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 144 },
-      { "name": "Kenya & East Africa Music", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Kenya+OR+Kenyan+OR+%22East+Africa%22+OR+Afrobeats)+music+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 },
-      { "name": "Hip-Hop, Rap & R&B", "type": "google_news", "url": "https://news.google.com/rss/search?q=(hip-hop+OR+rapper+OR+%22R%26B%22+OR+%22diss+track%22+OR+album+release)+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 },
-      { "name": "Global Music News", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Billboard+OR+Grammy+OR+%22new+album%22+OR+music+chart)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 144 }
+      { "name": "The Guardian Music", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(music+OR+album+OR+concert+OR+rapper+OR+singer)+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 8, "max_age_hours": 144 },
+      { "name": "Kenya & East Africa Music", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Kenya+OR+Kenyan+OR+%22East+Africa%22+OR+Afrobeats)+music+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 168 },
+      { "name": "Hip-Hop, Rap & R&B", "type": "google_news", "url": "https://news.google.com/rss/search?q=(hip-hop+OR+rapper+OR+%22R%26B%22+OR+%22album+release%22+OR+Kendrick+OR+Drake)+when:6d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 168 },
+      { "name": "Global Music News", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Billboard+OR+Grammy+OR+%22new+album%22+OR+music+chart)+when:5d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 144 }
     ],
     "style_photo": [
-      { "name": "PetaPixel", "type": "rss", "url": "https://petapixel.com/feed/", "max_items": 7, "max_age_hours": 144 },
-      { "name": "The Guardian Art & Design", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(art+OR+design+OR+photography+OR+exhibition+OR+architecture)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 },
-      { "name": "African & Global Fashion", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22African+fashion%22+OR+menswear+OR+streetwear+OR+sneaker+OR+runway)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 },
-      { "name": "Photography & Visual Arts", "type": "google_news", "url": "https://news.google.com/rss/search?q=(photojournalism+OR+%22photography+exhibition%22+OR+camera+lens+OR+%22visual+culture%22)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 168 }
+      { "name": "PetaPixel", "type": "rss", "url": "https://petapixel.com/feed/", "max_items": 8, "max_age_hours": 144 },
+      { "name": "The Guardian Art & Design", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(art+OR+design+OR+photography+OR+exhibition+OR+architecture)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 168 },
+      { "name": "African & Global Fashion", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22African+fashion%22+OR+menswear+OR+streetwear+OR+sneaker+OR+runway)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 168 },
+      { "name": "Photography & Visual Arts", "type": "google_news", "url": "https://news.google.com/rss/search?q=(photojournalism+OR+%22photography+exhibition%22+OR+camera+lens+OR+%22visual+culture%22)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 }
     ],
     "books_ideas": [
-      { "name": "Literary Hub", "type": "rss", "url": "https://lithub.com/feed/", "max_items": 7, "max_age_hours": 168 },
-      { "name": "The Guardian Books", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(book+OR+books+OR+novel+OR+author+OR+literature)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 },
+      { "name": "Literary Hub", "type": "rss", "url": "https://lithub.com/feed/", "max_items": 8, "max_age_hours": 168 },
+      { "name": "The Guardian Books", "type": "google_news", "url": "https://news.google.com/rss/search?q=site:theguardian.com+(book+OR+books+OR+novel+OR+author+OR+literature)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 168 },
       { "name": "Comics & Manga", "type": "google_news", "url": "https://news.google.com/rss/search?q=(%22graphic+novel%22+OR+%22comic+book%22+OR+manga+OR+%22African+literature%22)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 },
-      { "name": "Sociology & Society", "type": "google_news", "url": "https://news.google.com/rss/search?q=(sociology+OR+psychology+OR+%22social+trends%22+OR+%22modern+life%22+OR+culture+essay)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 168 }
+      { "name": "Sociology & Society", "type": "google_news", "url": "https://news.google.com/rss/search?q=(sociology+OR+psychology+OR+%22social+trends%22+OR+%22modern+life%22+OR+philosophy)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 6, "max_age_hours": 168 }
+    ],
+    "kiswahili": [
+      { "name": "Taifa Leo", "type": "rss", "url": "https://taifaleo.nation.co.ke/feed/", "max_items": 8, "max_age_hours": 96 }
     ],
     "fun": [
-      { "name": "Nairobi Wire", "type": "rss", "url": "https://nairobiwire.com/feed", "max_items": 5, "max_age_hours": 120 },
-      { "name": "Know Your Meme", "type": "rss", "url": "https://knowyourmeme.com/newsfeed.rss", "max_items": 4, "max_age_hours": 168 },
-      { "name": "The Onion", "type": "rss", "url": "https://theonion.com/feed/", "max_items": 2, "max_age_hours": 120 },
+      { "name": "Nairobi Wire", "type": "rss", "url": "https://nairobiwire.com/feed", "max_items": 6, "max_age_hours": 120 },
+      { "name": "Know Your Meme", "type": "rss", "url": "https://knowyourmeme.com/newsfeed.rss", "max_items": 5, "max_age_hours": 168 },
+      { "name": "The Onion", "type": "rss", "url": "https://theonion.com/feed/", "max_items": 3, "max_age_hours": 120 },
       { "name": "xkcd", "type": "rss", "url": "https://xkcd.com/rss.xml", "max_items": 1, "max_age_hours": 240 }
     ]
   }
