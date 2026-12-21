@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: "pip"
@@ -87,3 +87,11 @@ jobs:
         id: deployment
         if: steps.check.outputs.has_app == 'true'
         uses: actions/deploy-pages@v4
+
+      - name: Send Evening Edition Email Alert
+        if: github.event_name != 'push' && steps.check.outputs.has_app == 'true'
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+        run: python3 scripts/send_email.py

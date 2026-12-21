@@ -2,23 +2,23 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 const BASE = import.meta.env.BASE_URL;
 
-const PAGES = [
-  { id: 0, label: "1. Front" },
-  { id: 1, label: "2. Kisumu & Kenya" },
-  { id: 2, label: "3. Africa & World" },
-  { id: 3, label: "4. Pullout" },
-  { id: 4, label: "5. Medicine" },
-  { id: 5, label: "6. Back Page" },
+const DESK_ORDER = [
+  { key: "kenya", label: "Kisumu & Kenya" },
+  { key: "africa_world", label: "Africa & World" },
+  { key: "medicine", label: "Medicine" },
+  { key: "science_earth", label: "Science & Earth" },
+  { key: "tech_craft", label: "Tech & Craft" },
+  { key: "film_tv", label: "Film & TV" },
+  { key: "music", label: "Music" },
+  { key: "style_photo", label: "Style & Photo" },
+  { key: "books_ideas", label: "Books & Ideas" },
 ];
 
-const WEEK_PULLOUTS = [
-  ["Mon", "Clinical Desk"],
-  ["Tue", "Cinema & Screen"],
-  ["Wed", "Sound & Rhythm"],
-  ["Thu", "Silicon & Craft"],
-  ["Fri", "Style & Ink"],
-  ["Sat", "State & Society"],
-  ["Sun", "Wild Earth"],
+const TABS = [
+  { id: "home", label: "Front" },
+  ...DESK_ORDER.map((d) => ({ id: d.key, label: d.label })),
+  { id: "wire", label: "Complete Wire" },
+  { id: "back", label: "Back Page" },
 ];
 
 const SUDOKU_BASE = [
@@ -52,8 +52,68 @@ function safeWriteStorage(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // ignore storage errors
+    // ignore storage limits
   }
+}
+
+function getParagraphs(story) {
+  if (!story) return [];
+  if (Array.isArray(story.paragraphs) && story.paragraphs.length > 0) {
+    return story.paragraphs;
+  }
+  return story.summary ? [story.summary] : [];
+}
+
+// Gracefully adapts older v1/v2 archived editions into the v3 desk structure
+function normalizeEdition(raw) {
+  if (!raw) return null;
+  if (raw.schema_version === 3 && raw.desks) return raw;
+
+  const desks = {
+    kenya: {
+      key: "kenya",
+      label: "Kisumu & Kenya",
+      subtitle: "Archived edition",
+      featured: raw.kenya_local || [],
+      wire: [],
+    },
+    africa_world: {
+      key: "africa_world",
+      label: "Africa & World",
+      subtitle: "Archived edition",
+      featured: raw.africa_world || [],
+      wire: [],
+    },
+    medicine: {
+      key: "medicine",
+      label: "Medicine",
+      subtitle: "Archived edition",
+      featured: raw.medicine || [],
+      wire: [],
+    },
+    books_ideas: {
+      key: "books_ideas",
+      label: "Books & Ideas",
+      subtitle: "Archived pullout / culture",
+      featured: [...(raw.pullout?.items || []), ...(raw.culture_craft || [])],
+      wire: [],
+    },
+  };
+
+  return {
+    ...raw,
+    meta: {
+      ...raw.meta,
+      total_features:
+        (raw.lead ? 1 : 0) +
+        Object.values(desks).reduce((acc, d) => acc + (d.featured?.length || 0), 0),
+      total_wire: 0,
+      desk_count: Object.keys(desks).length,
+    },
+    rapid_briefs: raw.rapid_briefs || [],
+    desks,
+    fun_wire: [],
+  };
 }
 
 function NewsPhoto({ src, alt, credit, tag, lead = false }) {
@@ -89,10 +149,75 @@ function NewsPhoto({ src, alt, credit, tag, lead = false }) {
   );
 }
 
-function StoryCard({ story, isClipped, onClip, onOpen, lead = false }) {
-  if (!story) return null;
+function WireRow({ item, isClipped, onClip, showDesk }) {
+  const [hideImg, setHideImg] = useState(false);
+
+  useEffect(() => {
+    setHideImg(false);
+  }, [item.image_url]);
+
   return (
-    <article className="story-card">
+    <div className="wire-row">
+      {item.image_url && !hideImg && (
+        <img
+          className="wire-thumb"
+          src={item.image_url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setHideImg(true)}
+        />
+      )}
+      <div className="wire-content">
+        <a
+          className="wire-title"
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {item.title}
+        </a>
+        {item.snippet && <p className="wire-snippet">{item.snippet}</p>}
+        <div className="wire-meta">
+          <span>
+            {showDesk && (
+              <strong style={{ color: "var(--accent)", marginRight: 5 }}>
+                {item.beat || item.desk}
+              </strong>
+            )}
+            <strong>{item.source_name}</strong> · {item.published}
+          </span>
+          <div className="mini-actions">
+            <button
+              className={`link-btn ${isClipped ? "clipped" : ""}`}
+              style={{ padding: "2px 7px", fontSize: 10.5 }}
+              onClick={() =>
+                onClip({
+                  headline: item.title,
+                  summary: item.snippet || item.beat || "",
+                  source_name: item.source_name,
+                  url: item.url,
+                  published: item.published,
+                })
+              }
+            >
+              {isClipped ? "Saved" : "Clip"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ArticleCard({ story, isClipped, onClip, onOpen, lead = false, full = true }) {
+  if (!story) return null;
+  const paragraphs = getParagraphs(story);
+  const shown = full ? paragraphs : paragraphs.slice(0, 2);
+
+  return (
+    <article className="article-block">
       <NewsPhoto
         src={story.image_url}
         alt={story.image_alt || story.headline}
@@ -100,19 +225,41 @@ function StoryCard({ story, isClipped, onClip, onOpen, lead = false }) {
         tag={story.tag || story.source_name}
         lead={lead}
       />
-      {story.tag && <span className="tag">{story.tag}</span>}
+      <div className="tag-row">
+        <span className="tag">{story.tag || story.source_name}</span>
+        {story.read_time_min ? (
+          <span className="read-meta">
+            {story.read_time_min} min read
+            {story.word_count ? ` · ${story.word_count} words` : ""}
+          </span>
+        ) : null}
+      </div>
       <h3
         className={`story-title ${lead ? "lead-title" : ""}`}
         onClick={() => onOpen(story)}
       >
         {story.headline}
       </h3>
-      <p className="story-summary">{story.summary}</p>
+      {story.subhead && <p className="subhead">{story.subhead}</p>}
+      <div className={`article-body ${lead ? "lead-copy" : ""}`}>
+        {shown.map((p, idx) => (
+          <p key={idx}>{p}</p>
+        ))}
+      </div>
+      {full && story.pull_quote && (
+        <blockquote className="pull-quote">“{story.pull_quote}”</blockquote>
+      )}
       <div className="story-footer">
         <span>
           <strong>{story.source_name}</strong> · {story.published}
         </span>
         <div className="mini-actions">
+          <button
+            className="link-btn"
+            onClick={() => onOpen(story)}
+          >
+            Focus view
+          </button>
           <button
             className={`link-btn ${isClipped ? "clipped" : ""}`}
             onClick={() => onClip(story)}
@@ -224,7 +371,7 @@ function MiniSudoku({ seed = 0 }) {
       {checked && (
         <p style={{ fontSize: "0.85rem", marginTop: 6, fontFamily: "Inter, sans-serif" }}>
           {allSolved
-            ? "Solved cleanly — time to close the paper."
+            ? "Solved cleanly — close the paper and rest."
             : "Red squares clash with today's grid."}
         </p>
       )}
@@ -236,7 +383,8 @@ export default function App() {
   const [edition, setEdition] = useState(null);
   const [archive, setArchive] = useState([]);
   const [selectedFile, setSelectedFile] = useState("data/latest.json");
-  const [page, setPage] = useState(0);
+  const [tab, setTab] = useState("home");
+  const [wireFilter, setWireFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [theme, setTheme] = useState(() => safeReadStorage("nyalenda-theme", "light"));
@@ -280,9 +428,10 @@ export default function App() {
       })
       .then((data) => {
         if (!active) return;
-        setEdition(data);
+        setEdition(normalizeEdition(data));
         setQuizPicks({});
-        setPage(0);
+        setTab("home");
+        setWireFilter("all");
         setLoading(false);
       })
       .catch((err) => {
@@ -297,25 +446,27 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e) => {
-      const tag = document.activeElement?.tagName;
+      const tagName = document.activeElement?.tagName;
       if (e.key === "Escape") {
         setActiveStory(null);
         setShowClips(false);
         return;
       }
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT") return;
       if (e.key === "/") {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if (e.key === "ArrowRight" && !activeStory && !showClips) {
-        setPage((p) => Math.min(PAGES.length - 1, p + 1));
-      } else if (e.key === "ArrowLeft" && !activeStory && !showClips) {
-        setPage((p) => Math.max(0, p - 1));
+      } else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && !activeStory && !showClips) {
+        const idx = TABS.findIndex((t) => t.id === tab);
+        if (idx === -1) return;
+        const next = e.key === "ArrowRight" ? Math.min(TABS.length - 1, idx + 1) : Math.max(0, idx - 1);
+        setTab(TABS[next].id);
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeStory, showClips]);
+  }, [tab, activeStory, showClips]);
 
   useEffect(() => {
     return () => {
@@ -323,33 +474,53 @@ export default function App() {
     };
   }, []);
 
-  const allStories = useMemo(() => {
+  const allFeatures = useMemo(() => {
     if (!edition) return [];
-    return [
-      edition.lead,
-      ...(edition.kenya_local || []),
-      ...(edition.africa_world || []),
-      ...(edition.pullout?.items || []),
-      ...(edition.medicine || []),
-    ].filter(Boolean);
+    const list = edition.lead ? [edition.lead] : [];
+    for (const d of DESK_ORDER) {
+      const items = edition.desks?.[d.key]?.featured || [];
+      list.push(...items);
+    }
+    return list;
   }, [edition]);
 
-  const searchResults = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return [];
-    return allStories.filter(
-      (s) =>
-        (s.headline || "").toLowerCase().includes(q) ||
-        (s.summary || "").toLowerCase().includes(q) ||
-        (s.source_name || "").toLowerCase().includes(q) ||
-        (s.tag || "").toLowerCase().includes(q)
-    );
-  }, [search, allStories]);
+  const allWire = useMemo(() => {
+    if (!edition) return [];
+    const list = [];
+    for (const d of DESK_ORDER) {
+      const items = edition.desks?.[d.key]?.wire || [];
+      list.push(...items);
+    }
+    if (Array.isArray(edition.fun_wire)) list.push(...edition.fun_wire);
+    return list.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  }, [edition]);
 
-  const clippedUrls = useMemo(
-    () => new Set(clippings.map((c) => c.url)),
-    [clippings]
-  );
+  const filteredMasterWire = useMemo(() => {
+    if (wireFilter === "all") return allWire;
+    return allWire.filter((w) => w.desk === wireFilter);
+  }, [allWire, wireFilter]);
+
+  const searchHits = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return { features: [], wire: [] };
+    const features = allFeatures.filter((s) =>
+      [s.headline, s.subhead, s.summary, ...getParagraphs(s), s.source_name, s.tag]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q)
+    );
+    const wire = allWire.filter((w) =>
+      [w.title, w.snippet, w.source_name, w.beat, w.desk]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q)
+    );
+    return { features, wire };
+  }, [search, allFeatures, allWire]);
+
+  const clippedUrls = useMemo(() => new Set(clippings.map((c) => c.url)), [clippings]);
 
   const toggleClip = (story) => {
     setClippings((prev) =>
@@ -357,8 +528,8 @@ export default function App() {
         ? prev.filter((c) => c.url !== story.url)
         : [
             {
-              headline: story.headline,
-              summary: story.summary,
+              headline: story.headline || story.title,
+              summary: story.subhead || story.summary || story.snippet || "",
               source_name: story.source_name,
               url: story.url,
               published: story.published,
@@ -389,7 +560,13 @@ export default function App() {
     window.speechSynthesis.speak(utt);
   };
 
-  const todayShort = (edition?.meta?.day_label || "").slice(0, 3);
+  const tabIndex = TABS.findIndex((t) => t.id === tab);
+  const currentDesk = edition?.desks?.[tab];
+  const swahiliParas = Array.isArray(edition?.kiswahili_corner?.paragraphs)
+    ? edition.kiswahili_corner.paragraphs
+    : edition?.kiswahili_corner?.body
+    ? [edition.kiswahili_corner.body]
+    : [];
 
   return (
     <div className="app-shell" style={{ "--font-scale": fontScale }}>
@@ -399,14 +576,12 @@ export default function App() {
           <button
             className="tb-btn"
             onClick={() => setFontScale((s) => Math.max(0.85, +(s - 0.1).toFixed(2)))}
-            title="Smaller text"
           >
             A−
           </button>
           <button
             className="tb-btn"
             onClick={() => setFontScale((s) => Math.min(1.3, +(s + 0.1).toFixed(2)))}
-            title="Larger text"
           >
             A+
           </button>
@@ -414,19 +589,19 @@ export default function App() {
             className={`tb-btn ${theme === "dark" ? "active" : ""}`}
             onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
           >
-            {theme === "dark" ? "Paper Day" : "Supper Dark"}
+            {theme === "dark" ? "Day" : "Dark"}
           </button>
           <button
             className={`tb-btn ${speaking ? "active" : ""}`}
             onClick={toggleAudio}
           >
-            {speaking ? "Stop Audio" : "Listen"}
+            {speaking ? "Stop" : "Listen"}
           </button>
           <button className="tb-btn" onClick={() => setShowClips(true)}>
             Clips ({clippings.length})
           </button>
           <button className="tb-btn" onClick={() => window.print()}>
-            Print A4
+            Print
           </button>
         </div>
         <div className="toolbar-group">
@@ -434,7 +609,7 @@ export default function App() {
             ref={searchRef}
             className="tb-search"
             type="search"
-            placeholder="Search issue (/)"
+            placeholder="Search all stories (/)"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -442,12 +617,13 @@ export default function App() {
             className="tb-select"
             value={selectedFile}
             onChange={(e) => setSelectedFile(e.target.value)}
-            aria-label="Edition archive"
+            aria-label="Edition archive (up to 5 days back)"
           >
             <option value="data/latest.json">Latest Edition</option>
             {archive.map((item) => (
               <option key={item.date} value={item.file}>
-                {item.date} — {item.pullout_title.split("—")[0].trim()}
+                {item.date}
+                {item.total_wire ? ` (${item.total_features}+${item.total_wire})` : ""}
               </option>
             ))}
           </select>
@@ -455,7 +631,7 @@ export default function App() {
       </header>
 
       <main className="paper">
-        {loading && <p>Printing tonight's edition…</p>}
+        {loading && <p>Printing tonight's complete edition…</p>}
         {!loading && error && (
           <div className="box accent">
             <h3>Edition Unavailable</h3>
@@ -467,12 +643,15 @@ export default function App() {
           <>
             <div className="masthead">
               <div className="masthead-kicker">
-                Kisumu Evening Broadsheet · Zero Scroll · KSh 0
+                Complete Evening Broadsheet · Zero Algorithms · KSh 0
               </div>
               <h1>{edition.meta.publication}</h1>
               <div className="masthead-meta">
                 <span>Issue No. {edition.meta.issue_number}</span>
                 <span>{edition.meta.day_label}</span>
+                <span>
+                  {edition.meta.total_features} Full Stories · {edition.meta.total_wire} Wire Dispatches · {edition.meta.desk_count} Desks
+                </span>
                 <span>Updated {edition.meta.generated_at_eat}</span>
               </div>
             </div>
@@ -482,52 +661,86 @@ export default function App() {
                 <div className="page-banner">
                   <h2>Search: “{search}”</h2>
                   <p>
-                    {searchResults.length} match(es) in this edition.{" "}
+                    {searchHits.features.length} full stories &amp; {searchHits.wire.length} wire dispatches matched.{" "}
                     <button className="link-btn" onClick={() => setSearch("")}>
-                      Clear search
+                      Clear
                     </button>
                   </p>
                 </div>
-                <div className="grid-2">
-                  {searchResults.map((s) => (
-                    <StoryCard
-                      key={s.id}
-                      story={s}
-                      isClipped={clippedUrls.has(s.url)}
-                      onClip={toggleClip}
-                      onOpen={setActiveStory}
-                    />
-                  ))}
-                </div>
+                {searchHits.features.length > 0 && (
+                  <div className="grid-2">
+                    {searchHits.features.map((s) => (
+                      <ArticleCard
+                        key={s.id}
+                        story={s}
+                        isClipped={clippedUrls.has(s.url)}
+                        onClip={toggleClip}
+                        onOpen={setActiveStory}
+                        full={false}
+                      />
+                    ))}
+                  </div>
+                )}
+                {searchHits.wire.length > 0 && (
+                  <div className="wire-section">
+                    <div className="wire-header">
+                      <h3>Matching Wire Dispatches</h3>
+                      <span>{searchHits.wire.length} items</span>
+                    </div>
+                    <div className="wire-grid">
+                      {searchHits.wire.map((w) => (
+                        <WireRow
+                          key={w.id}
+                          item={w}
+                          isClipped={clippedUrls.has(w.url)}
+                          onClip={toggleClip}
+                          showDesk
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </section>
             ) : (
               <>
-                <nav className="page-nav" aria-label="Newspaper pages">
-                  {PAGES.map((p) => (
+                <nav className="page-nav" aria-label="Newspaper desks">
+                  {TABS.map((t) => (
                     <button
-                      key={p.id}
-                      className={`page-tab ${page === p.id ? "active" : ""}`}
-                      onClick={() => setPage(p.id)}
+                      key={t.id}
+                      className={`page-tab ${tab === t.id ? "active" : ""}`}
+                      onClick={() => {
+                        setTab(t.id);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
                     >
-                      {p.label}
+                      {t.label}
                     </button>
                   ))}
                 </nav>
 
-                {page === 0 && (
+                {tab === "home" && (
                   <section>
-                    <h2 className="banner-headline">
-                      {edition.meta.front_headline}
-                    </h2>
+                    <h2 className="banner-headline">{edition.meta.front_headline}</h2>
                     <div className="front-grid">
                       <div>
-                        <StoryCard
+                        <ArticleCard
                           story={edition.lead}
                           isClipped={clippedUrls.has(edition.lead?.url)}
                           onClip={toggleClip}
                           onOpen={setActiveStory}
                           lead
+                          full
                         />
+                        {edition.lead?.key_facts?.length > 0 && (
+                          <div className="box">
+                            <h3>Key Facts</h3>
+                            <ul className="fact-list">
+                              {edition.lead.key_facts.map((f, i) => (
+                                <li key={i}>{f}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                         {edition.lead?.why_it_matters && (
                           <div className="box accent">
                             <h3>Why It Matters</h3>
@@ -535,93 +748,184 @@ export default function App() {
                           </div>
                         )}
                       </div>
+
                       <aside className="col-divider">
                         <div className="box" style={{ marginTop: 0 }}>
                           <h3>Editor's Evening Note</h3>
                           <p>{edition.meta.editors_note}</p>
                         </div>
-                        <h3
-                          style={{
-                            fontFamily: "Inter, sans-serif",
-                            fontSize: 12,
-                            textTransform: "uppercase",
-                            letterSpacing: 1,
-                            borderBottom: "2px solid var(--rule)",
-                            paddingBottom: 4,
-                          }}
-                        >
-                          Inside Tonight's Paper
-                        </h3>
-                        {(edition.kenya_local || []).slice(0, 2).map((s) => (
-                          <div
-                            key={s.id}
-                            style={{
-                              borderBottom: "1px solid var(--rule-soft)",
-                              padding: "10px 0",
-                            }}
-                          >
-                            <span className="tag">P.2 · {s.tag}</span>
-                            <div
-                              className="story-title"
-                              style={{ fontSize: "1.02rem" }}
-                              onClick={() => setActiveStory(s)}
-                            >
-                              {s.headline}
-                            </div>
+                        {edition.rapid_briefs?.length > 0 && (
+                          <div className="box amber">
+                            <h3>Rapid Briefs Across Tonight's Paper</h3>
+                            <ul className="fact-list">
+                              {edition.rapid_briefs.map((b, i) => (
+                                <li key={i}>{b}</li>
+                              ))}
+                            </ul>
                           </div>
-                        ))}
-                        {(edition.africa_world || []).slice(0, 1).map((s) => (
-                          <div
-                            key={s.id}
-                            style={{
-                              borderBottom: "1px solid var(--rule-soft)",
-                              padding: "10px 0",
-                            }}
-                          >
-                            <span className="tag">P.3 · {s.tag}</span>
-                            <div
-                              className="story-title"
-                              style={{ fontSize: "1.02rem" }}
-                              onClick={() => setActiveStory(s)}
-                            >
-                              {s.headline}
-                            </div>
+                        )}
+                        {edition.kiswahili_corner && (
+                          <div className="box teal">
+                            <h3>Kona ya Kiswahili — {edition.kiswahili_corner.title}</h3>
+                            {swahiliParas.map((p, i) => (
+                              <p key={i}>{p}</p>
+                            ))}
+                            {edition.kiswahili_corner.dholuo_note && (
+                              <p style={{ fontStyle: "italic", marginTop: 6 }}>
+                                <strong>Dholuo:</strong> {edition.kiswahili_corner.dholuo_note}
+                              </p>
+                            )}
                           </div>
-                        ))}
-                        <div className="box teal">
-                          <h3>Today's Pullout · Page 4</h3>
-                          <p>{edition.pullout?.title}</p>
+                        )}
+                        <div className="box">
+                          <h3>Need Everything at Once?</h3>
+                          <p>
+                            Open the Complete Wire to scan all {allWire.length} fresh dispatches across every desk in chronological order.
+                          </p>
+                          <button className="link-btn primary" onClick={() => setTab("wire")}>
+                            Open Complete Wire ({allWire.length}) →
+                          </button>
                         </div>
                       </aside>
+                    </div>
+
+                    <div className="desk-index-head">
+                      <span>Across All Desks Tonight</span>
+                      <span>Click any desk to read full articles + wire</span>
+                    </div>
+                    <div className="grid-3">
+                      {DESK_ORDER.map((d) => {
+                        const desk = edition.desks?.[d.key];
+                        if (!desk || ((desk.featured?.length || 0) === 0 && (desk.wire?.length || 0) === 0)) {
+                          return null;
+                        }
+                        const top = desk.featured?.[0];
+                        return (
+                          <div className="desk-digest-card" key={d.key}>
+                            <div className="tag-row" style={{ margin: 0 }}>
+                              <span className="tag">{desk.label}</span>
+                              <span className="read-meta">
+                                {desk.featured?.length || 0} full · {desk.wire?.length || 0} wire
+                              </span>
+                            </div>
+                            {top ? (
+                              <>
+                                <h4 onClick={() => setActiveStory(top)}>{top.headline}</h4>
+                                <p>{top.subhead || top.summary}</p>
+                              </>
+                            ) : (
+                              <p>{desk.wire?.[0]?.title}</p>
+                            )}
+                            <div style={{ marginTop: "auto", paddingTop: 6 }}>
+                              <button
+                                className="link-btn"
+                                onClick={() => {
+                                  setTab(d.key);
+                                  window.scrollTo({ top: 0, behavior: "smooth" });
+                                }}
+                              >
+                                Open {desk.label} →
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </section>
                 )}
 
-                {page === 1 && (
+                {currentDesk && (
                   <section>
                     <div className="page-banner">
-                      <h2>Kisumu & Kenya</h2>
-                      <p>County developments, national affairs & Kona ya Kiswahili</p>
+                      <h2>{currentDesk.label}</h2>
+                      <p>
+                        {currentDesk.subtitle} · {currentDesk.featured?.length || 0} full broadsheet stories &amp; {currentDesk.wire?.length || 0} wire dispatches
+                      </p>
                     </div>
-                    <div className="grid-2">
-                      {(edition.kenya_local || []).map((s) => (
-                        <StoryCard
-                          key={s.id}
-                          story={s}
-                          isClipped={clippedUrls.has(s.url)}
-                          onClip={toggleClip}
-                          onOpen={setActiveStory}
-                        />
-                      ))}
-                    </div>
-                    {edition.kiswahili_corner && (
+
+                    {tab === "medicine" ? (
+                      (currentDesk.featured || []).map((m) => (
+                        <div
+                          key={m.id}
+                          style={{
+                            marginBottom: 30,
+                            paddingBottom: 24,
+                            borderBottom: "2px solid var(--rule-soft)",
+                          }}
+                        >
+                          <ArticleCard
+                            story={m}
+                            isClipped={clippedUrls.has(m.url)}
+                            onClip={toggleClip}
+                            onOpen={setActiveStory}
+                            full
+                          />
+                          {m.key_facts?.length > 0 && (
+                            <div className="box">
+                              <h3>Clinical Takeaways</h3>
+                              <ul className="fact-list">
+                                {m.key_facts.map((f, i) => (
+                                  <li key={i}>{f}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          <div className="caveat-grid">
+                            <div className="box amber" style={{ margin: 0 }}>
+                              <h3>Cost &amp; Kenyan Public Hospital Caveat</h3>
+                              <p>{m.caveat_cost_kenya}</p>
+                            </div>
+                            <div className="box accent" style={{ margin: 0 }}>
+                              <h3>Safety &amp; Clinical Pitfall</h3>
+                              <p>{m.caveat_safety}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className={currentDesk.featured?.length > 1 ? "grid-2" : ""}>
+                        {(currentDesk.featured || []).map((s) => (
+                          <ArticleCard
+                            key={s.id}
+                            story={s}
+                            isClipped={clippedUrls.has(s.url)}
+                            onClip={toggleClip}
+                            onOpen={setActiveStory}
+                            full
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {(currentDesk.wire || []).length > 0 && (
+                      <div className="wire-section">
+                        <div className="wire-header">
+                          <h3>Complete {currentDesk.label} Wire</h3>
+                          <span>{currentDesk.wire.length} additional fresh stories today</span>
+                        </div>
+                        <div className="wire-grid">
+                          {currentDesk.wire.map((w) => (
+                            <WireRow
+                              key={w.id}
+                              item={w}
+                              isClipped={clippedUrls.has(w.url)}
+                              onClip={toggleClip}
+                              showDesk={false}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {tab === "kenya" && edition.kiswahili_corner && (
                       <div className="box teal" style={{ marginTop: 22 }}>
                         <h3>Kona ya Kiswahili — {edition.kiswahili_corner.title}</h3>
-                        <p>{edition.kiswahili_corner.body}</p>
+                        {swahiliParas.map((p, i) => (
+                          <p key={i}>{p}</p>
+                        ))}
                         {edition.kiswahili_corner.dholuo_note && (
                           <p style={{ marginTop: 8, fontStyle: "italic" }}>
-                            <strong>Dholuo touch:</strong>{" "}
-                            {edition.kiswahili_corner.dholuo_note}
+                            <strong>Dholuo touch:</strong> {edition.kiswahili_corner.dholuo_note}
                           </p>
                         )}
                       </div>
@@ -629,111 +933,76 @@ export default function App() {
                   </section>
                 )}
 
-                {page === 2 && (
+                {tab === "wire" && (
                   <section>
                     <div className="page-banner">
-                      <h2>Africa & World</h2>
-                      <p>Continental shifts, global developments & screen watch</p>
-                    </div>
-                    <div className="grid-2">
-                      {(edition.africa_world || []).map((s) => (
-                        <StoryCard
-                          key={s.id}
-                          story={s}
-                          isClipped={clippedUrls.has(s.url)}
-                          onClip={toggleClip}
-                          onOpen={setActiveStory}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {page === 3 && (
-                  <section>
-                    <div className="week-strip">
-                      {WEEK_PULLOUTS.map(([d, label]) => (
-                        <div
-                          key={d}
-                          className={`week-day ${todayShort === d ? "today" : ""}`}
-                        >
-                          <div>{d}</div>
-                          <div>{label}</div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="page-banner">
-                      <h2>{edition.pullout?.title}</h2>
-                      <p>{edition.pullout?.subtitle}</p>
-                    </div>
-                    <div className="box">
-                      <p>{edition.pullout?.intro}</p>
-                    </div>
-                    <div className="grid-2">
-                      {(edition.pullout?.items || []).map((s) => (
-                        <StoryCard
-                          key={s.id}
-                          story={s}
-                          isClipped={clippedUrls.has(s.url)}
-                          onClip={toggleClip}
-                          onOpen={setActiveStory}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {page === 4 && (
-                  <section>
-                    <div className="page-banner">
-                      <h2>Medicine & Kenyan Bedside Caveats</h2>
+                      <h2>Complete Daily Wire</h2>
                       <p>
-                        Evidence updates paired strictly with cost, generic & safety
-                        reality for educational reading — not personal medical advice.
+                        All {allWire.length} fresh dispatches across every beat in chronological order — finite edition, zero algorithm.
                       </p>
                     </div>
-                    {(edition.medicine || []).map((m) => (
-                      <div key={m.id} style={{ marginBottom: 26 }}>
-                        <StoryCard
-                          story={m}
-                          isClipped={clippedUrls.has(m.url)}
+                    <div className="chip-bar">
+                      <button
+                        className={`chip ${wireFilter === "all" ? "active" : ""}`}
+                        onClick={() => setWireFilter("all")}
+                      >
+                        All ({allWire.length})
+                      </button>
+                      {DESK_ORDER.map((d) => {
+                        const count = edition.desks?.[d.key]?.wire?.length || 0;
+                        if (!count) return null;
+                        return (
+                          <button
+                            key={d.key}
+                            className={`chip ${wireFilter === d.key ? "active" : ""}`}
+                            onClick={() => setWireFilter(d.key)}
+                          >
+                            {d.label} ({count})
+                          </button>
+                        );
+                      })}
+                      {(edition.fun_wire || []).length > 0 && (
+                        <button
+                          className={`chip ${wireFilter === "fun" ? "active" : ""}`}
+                          onClick={() => setWireFilter("fun")}
+                        >
+                          Fun &amp; Memes ({edition.fun_wire.length})
+                        </button>
+                      )}
+                    </div>
+                    <div className="wire-grid">
+                      {filteredMasterWire.map((w) => (
+                        <WireRow
+                          key={w.id}
+                          item={w}
+                          isClipped={clippedUrls.has(w.url)}
                           onClip={toggleClip}
-                          onOpen={setActiveStory}
+                          showDesk
                         />
-                        <div className="caveat-grid">
-                          <div className="box amber" style={{ margin: 0 }}>
-                            <h3>Cost & Kenyan Public Hospital Caveat</h3>
-                            <p>{m.caveat_cost_kenya}</p>
-                          </div>
-                          <div className="box accent" style={{ margin: 0 }}>
-                            <h3>Safety & Clinical Pitfall</h3>
-                            <p>{m.caveat_safety}</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                    <div className="end-stamp">
+                      — End of Wire ({filteredMasterWire.length} dispatches shown) —
+                    </div>
                   </section>
                 )}
 
-                {page === 5 && (
+                {tab === "back" && (
                   <section>
                     <div className="page-banner">
                       <h2>The Back Page</h2>
-                      <p>Memes decoded, comic strip, Quick Sudoku & tonight's quiz</p>
+                      <p>Internet &amp; meme brief, Nairobi banter, comic strip, Quick Sudoku &amp; 6-question quiz</p>
                     </div>
                     <div className="grid-2">
                       <div>
                         <div className="box teal" style={{ marginTop: 0 }}>
-                          <h3>Meme & Culture Brief — {edition.back_page?.meme_title}</h3>
+                          <h3>Meme &amp; Culture Brief — {edition.back_page?.meme_title}</h3>
                           <p>{edition.back_page?.meme_explainer}</p>
                         </div>
-
                         {edition.back_page?.banter_link && (
                           <div className="box">
-                            <h3>Today's Banter Link</h3>
-                            <p style={{ marginBottom: 8 }}>
-                              {edition.back_page.banter_link.title}
-                            </p>
+                            <h3>Today's Banter Pick</h3>
+                            <p style={{ marginBottom: 8 }}>{edition.back_page.banter_link.title}</p>
                             <a
                               className="link-btn"
                               href={edition.back_page.banter_link.url}
@@ -744,13 +1013,10 @@ export default function App() {
                             </a>
                           </div>
                         )}
-
                         {edition.back_page?.comic && (
                           <div className="box">
                             <h3>Daily Comic — {edition.back_page.comic.source_name}</h3>
-                            <p style={{ marginBottom: 6 }}>
-                              {edition.back_page.comic.title}
-                            </p>
+                            <p style={{ marginBottom: 6 }}>{edition.back_page.comic.title}</p>
                             {edition.back_page.comic.image_url && (
                               <img
                                 className="comic-img"
@@ -769,6 +1035,20 @@ export default function App() {
                             </a>
                           </div>
                         )}
+                        {(edition.fun_wire || []).length > 0 && (
+                          <div className="box">
+                            <h3>More Banter &amp; Culture Wire</h3>
+                            {edition.fun_wire.map((w) => (
+                              <WireRow
+                                key={w.id}
+                                item={w}
+                                isClipped={clippedUrls.has(w.url)}
+                                onClip={toggleClip}
+                                showDesk={false}
+                              />
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       <div>
@@ -776,9 +1056,8 @@ export default function App() {
                           <h3>6×6 Quick Sudoku</h3>
                           <MiniSudoku seed={edition.meta.issue_number || 0} />
                         </div>
-
                         <div className="box">
-                          <h3>Tonight's 3-Question News Quiz</h3>
+                          <h3>Tonight's Cross-Desk Quiz</h3>
                           {(edition.back_page?.quiz || []).map((q, qi) => {
                             const picked = quizPicks[qi];
                             return (
@@ -816,7 +1095,7 @@ export default function App() {
                       </div>
                     </div>
                     <div className="end-stamp">
-                      — End of Tonight's Edition · Close the tab and go rest —
+                      — End of Tonight's Complete Edition · Archive stores up to 5 days back —
                     </div>
                   </section>
                 )}
@@ -824,26 +1103,26 @@ export default function App() {
                 <div className="pager">
                   <button
                     className="paper-btn"
-                    disabled={page === 0}
+                    disabled={tabIndex <= 0}
                     onClick={() => {
-                      setPage((p) => p - 1);
+                      setTab(TABS[Math.max(0, tabIndex - 1)].id);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                   >
-                    ← Prev Page
+                    ← {tabIndex > 0 ? TABS[tabIndex - 1].label : "Prev"}
                   </button>
                   <span>
-                    Page {page + 1} of {PAGES.length}
+                    {TABS[tabIndex]?.label} ({tabIndex + 1} / {TABS.length})
                   </span>
                   <button
                     className="paper-btn"
-                    disabled={page === PAGES.length - 1}
+                    disabled={tabIndex >= TABS.length - 1}
                     onClick={() => {
-                      setPage((p) => p + 1);
+                      setTab(TABS[Math.min(TABS.length - 1, tabIndex + 1)].id);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                   >
-                    Next Page →
+                    {tabIndex < TABS.length - 1 ? TABS[tabIndex + 1].label : "Next"} →
                   </button>
                 </div>
               </>
@@ -863,9 +1142,12 @@ export default function App() {
             <div className="modal-head">
               <div>
                 <span className="tag">{activeStory.tag || activeStory.source_name}</span>
-                <h2 style={{ fontFamily: "Playfair Display, serif", margin: 0 }}>
+                <h2 style={{ fontFamily: "Playfair Display, serif", margin: "2px 0 6px" }}>
                   {activeStory.headline}
                 </h2>
+                {activeStory.subhead && (
+                  <p className="subhead" style={{ margin: 0 }}>{activeStory.subhead}</p>
+                )}
               </div>
               <button className="link-btn" onClick={() => setActiveStory(null)}>
                 Close ✕
@@ -878,14 +1160,43 @@ export default function App() {
               tag={activeStory.source_name}
               lead
             />
-            <p>{activeStory.summary}</p>
+            <div className="article-body lead-copy">
+              {getParagraphs(activeStory).map((p, idx) => (
+                <p key={idx}>{p}</p>
+              ))}
+            </div>
+            {activeStory.pull_quote && (
+              <blockquote className="pull-quote">“{activeStory.pull_quote}”</blockquote>
+            )}
+            {activeStory.key_facts?.length > 0 && (
+              <div className="box">
+                <h3>Key Facts</h3>
+                <ul className="fact-list">
+                  {activeStory.key_facts.map((f, i) => (
+                    <li key={i}>{f}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {activeStory.why_it_matters && (
               <div className="box accent">
                 <h3>Why It Matters</h3>
                 <p>{activeStory.why_it_matters}</p>
               </div>
             )}
-            <div className="story-footer" style={{ marginTop: 14 }}>
+            {activeStory.caveat_cost_kenya && (
+              <div className="caveat-grid">
+                <div className="box amber" style={{ margin: 0 }}>
+                  <h3>Cost &amp; Kenyan Public Hospital Caveat</h3>
+                  <p>{activeStory.caveat_cost_kenya}</p>
+                </div>
+                <div className="box accent" style={{ margin: 0 }}>
+                  <h3>Safety &amp; Clinical Pitfall</h3>
+                  <p>{activeStory.caveat_safety}</p>
+                </div>
+              </div>
+            )}
+            <div className="story-footer" style={{ marginTop: 16 }}>
               <span>
                 {activeStory.source_name} · {activeStory.published}
               </span>
@@ -903,7 +1214,7 @@ export default function App() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Read Full Article ↗
+                  Read Original ↗
                 </a>
               </div>
             </div>
@@ -928,7 +1239,7 @@ export default function App() {
               </button>
             </div>
             {clippings.length === 0 ? (
-              <p>Click “Clip” on any story to save it here for later reading.</p>
+              <p>Tap “Clip” on any full story or wire dispatch to save it here.</p>
             ) : (
               clippings.map((c) => (
                 <div
@@ -942,7 +1253,9 @@ export default function App() {
                     {c.editionDate} · {c.source_name}
                   </span>
                   <div style={{ fontWeight: 700, marginBottom: 4 }}>{c.headline}</div>
-                  <p style={{ margin: "0 0 6px", fontSize: "0.9rem" }}>{c.summary}</p>
+                  {c.summary && (
+                    <p style={{ margin: "0 0 6px", fontSize: "0.9rem" }}>{c.summary}</p>
+                  )}
                   <div className="mini-actions">
                     <a
                       className="link-btn"
