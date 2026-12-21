@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="72" fill="#1a1816" />
+  <rect x="28" y="28" width="456" height="456" rx="52" fill="none" stroke="#c0392b" stroke-width="10" />
+  <rect x="64" y="84" width="384" height="10" fill="#f4efe4" />
+  <rect x="64" y="418" width="384" height="10" fill="#c0392b" />
+  <text x="256" y="316" text-anchor="middle" font-family="Georgia, &#39;Times New Roman&#39;, serif" font-weight="900" font-size="228" fill="#f4efe4" letter-spacing="-8">NE</text>
+  <text x="256" y="380" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="30" fill="#e5d9c3" letter-spacing="8">NYALENDA</text>
+</svg>

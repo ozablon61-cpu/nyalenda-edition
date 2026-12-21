@@ -1,0 +1,84 @@
+{
+  "pullouts": {
+    "Monday": {
+      "title": "Clinical Desk — Medicine & Therapeutics",
+      "subtitle": "Trials, guidelines, paeds, internal med & bedside caveats",
+      "feeds": [
+        { "name": "2 Minute Medicine", "type": "rss", "url": "https://www.2minutemedicine.com/feed/", "max_items": 6, "max_age_hours": 168 },
+        { "name": "Google News Medical KE", "type": "google_news", "url": "https://news.google.com/rss/search?q=(pediatrics+OR+paediatrics+OR+malaria+OR+diabetes+OR+hypertension+OR+maternal+health)+Kenya+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 168 }
+      ]
+    },
+    "Tuesday": {
+      "title": "Cinema & Screen",
+      "subtitle": "Dune watch, African cinema & global film",
+      "feeds": [
+        { "name": "The Guardian Film", "type": "rss", "url": "https://www.theguardian.com/uk/film/rss", "max_items": 6, "max_age_hours": 168 },
+        { "name": "Dune Watch", "type": "google_news", "url": "https://news.google.com/rss/search?q=%22Dune%22+OR+%22Denis+Villeneuve%22+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 168 }
+      ]
+    },
+    "Wednesday": {
+      "title": "Sound & Rhythm",
+      "subtitle": "Kenyan, African & global music",
+      "feeds": [
+        { "name": "The Guardian Music", "type": "rss", "url": "https://www.theguardian.com/music/rss", "max_items": 6, "max_age_hours": 168 },
+        { "name": "Kenya & Africa Music", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Kenya+OR+Afrobeats+OR+East+Africa)+music+album+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 168 }
+      ]
+    },
+    "Thursday": {
+      "title": "Silicon & Craft",
+      "subtitle": "Tech, AI, React dev & creative tools",
+      "feeds": [
+        { "name": "Tech & Dev", "type": "google_news", "url": "https://news.google.com/rss/search?q=(React+OR+JavaScript+OR+AI+OR+%22video+editing%22+OR+Kenya+tech)+when:3d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 120 },
+        { "name": "Ars Technica", "type": "rss", "url": "https://feeds.arstechnica.com/arstechnica/index", "max_items": 5, "max_age_hours": 96 }
+      ]
+    },
+    "Friday": {
+      "title": "Style, Frame & Ink",
+      "subtitle": "Fashion, photography, literature & comics",
+      "feeds": [
+        { "name": "The Guardian Books", "type": "rss", "url": "https://www.theguardian.com/books/rss", "max_items": 5, "max_age_hours": 168 },
+        { "name": "Fashion & Photo", "type": "google_news", "url": "https://news.google.com/rss/search?q=(photography+OR+%22African+fashion%22+OR+comics+OR+literature)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 168 }
+      ]
+    },
+    "Saturday": {
+      "title": "State & Society",
+      "subtitle": "Kenyan politics, sociology, economy & fellowships",
+      "feeds": [
+        { "name": "Kenya Economy & Policy", "type": "google_news", "url": "https://news.google.com/rss/search?q=Kenya+(economy+OR+scholarships+OR+SHA+OR+Parliament)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 168 }
+      ]
+    },
+    "Sunday": {
+      "title": "Wild Earth & Wonder",
+      "subtitle": "Wildlife, geography, science & weekend long-read",
+      "feeds": [
+        { "name": "Science & Wildlife", "type": "google_news", "url": "https://news.google.com/rss/search?q=(Kenya+wildlife+OR+conservation+OR+%22East+Africa%22+science+OR+discovery)+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 7, "max_age_hours": 168 }
+      ]
+    }
+  },
+  "sections": {
+    "kenya_local": [
+      { "name": "People Daily", "type": "rss", "url": "https://peopledaily.digital/feed", "max_items": 6, "max_age_hours": 72 },
+      { "name": "Nation Kenya", "type": "rss", "url": "https://nation.africa/kenya/rss.xml", "max_items": 6, "max_age_hours": 72 },
+      { "name": "Kisumu County Watch", "type": "google_news", "url": "https://news.google.com/rss/search?q=%22Kisumu+County%22+OR+JOOTRH+OR+%22Kisumu%22+when:2d&hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 72 }
+    ],
+    "africa_world": [
+      { "name": "BBC Africa", "type": "rss", "url": "https://feeds.bbci.co.uk/news/world/africa/rss.xml", "max_items": 6, "max_age_hours": 72 },
+      { "name": "Semafor", "type": "rss", "url": "https://www.semafor.com/rss.xml", "max_items": 5, "max_age_hours": 72 },
+      { "name": "The Guardian World", "type": "rss", "url": "https://www.theguardian.com/world/rss", "max_items": 5, "max_age_hours": 72 }
+    ],
+    "film_watch": [
+      { "name": "Dune Watch", "type": "google_news", "url": "https://news.google.com/rss/search?q=%22Dune+Part+Three%22+OR+%22Denis+Villeneuve%22+when:7d&hl=en&gl=KE&ceid=KE:en", "max_items": 3, "max_age_hours": 168 },
+      { "name": "The Guardian Film", "type": "rss", "url": "https://www.theguardian.com/uk/film/rss", "max_items": 3, "max_age_hours": 96 }
+    ],
+    "medicine": [
+      { "name": "2 Minute Medicine", "type": "rss", "url": "https://www.2minutemedicine.com/feed/", "max_items": 5, "max_age_hours": 168 },
+      { "name": "Google News Health KE", "type": "google_news", "url": "https://news.google.com/rss/headlines/section/topic/HEALTH?hl=en&gl=KE&ceid=KE:en", "max_items": 5, "max_age_hours": 96 }
+    ],
+    "fun": [
+      { "name": "Nairobi Wire", "type": "rss", "url": "https://nairobiwire.com/feed", "max_items": 4, "max_age_hours": 120 },
+      { "name": "Know Your Meme", "type": "rss", "url": "https://knowyourmeme.com/newsfeed.rss", "max_items": 3, "max_age_hours": 168 },
+      { "name": "The Onion", "type": "rss", "url": "https://theonion.com/feed/", "max_items": 2, "max_age_hours": 120 },
+      { "name": "xkcd", "type": "rss", "url": "https://xkcd.com/rss.xml", "max_items": 1, "max_age_hours": 240 }
+    ]
+  }
+}
