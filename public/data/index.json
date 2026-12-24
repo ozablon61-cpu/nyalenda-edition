@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-24",
+    "day_label": "Thursday, 24 December 2026",
+    "front_headline": "UBA Beats Capital Clock",
+    "total_features": 44,
+    "total_wire": 351,
+    "pullout_title": "UBA Beats Capital Clock",
+    "file": "data/editions/2026-12-24.json"
+  },
+  {
     "date": "2026-12-23",
     "day_label": "Wednesday, 23 December 2026",
     "front_headline": "The Foreign Ledger Behind Sudan's War",
